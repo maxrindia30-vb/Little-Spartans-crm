@@ -483,32 +483,59 @@ export default function CoachStudentAttendanceModule({ coachProfile }) {
             </span>
           </div>
 
-          {/* Two KPI Cards Only: Present & Absent */}
-          <div className="grid grid-cols-2 gap-3 sm:gap-4">
-            <div className="bg-[#F0FDF4] border border-[#86EFAC]/60 rounded-2xl p-4 flex items-center gap-3.5">
-              <div className="w-11 h-11 rounded-2xl bg-emerald-500/15 text-emerald-600 flex items-center justify-center shrink-0">
-                <Users className="w-5 h-5" />
-              </div>
-              <div>
-                <div className="text-2xl font-black text-[#172B50] leading-none">
-                  {(data.attendanceRecords || []).filter((r) => r.date === selectedDate && r.status === 'Present').length}
+          {/* Two KPI Cards Only: Present & Absent (Dynamic by Location, Program, Batch, Date) */}
+          {(() => {
+            const assignedIds = new Set(assignedBatches.map((b) => b.id).filter(Boolean));
+            const assignedNames = new Set(assignedBatches.map((b) => (b.name || '').toLowerCase()).filter(Boolean));
+            const filteredKpiRecords = (data.attendanceRecords || []).filter((r) => {
+              if (r.date !== selectedDate) return false;
+              const inAssigned =
+                (r.batchId && assignedIds.has(r.batchId)) ||
+                (r.batch && assignedNames.has(r.batch.toLowerCase()));
+              if (assignedBatches.length > 0 && !inAssigned) return false;
+              if (selectedLocation && selectedLocation !== 'All' && selectedLocation !== 'All Locations') {
+                const recLoc = (r.location || r.center || '').toLowerCase();
+                if (recLoc && recLoc !== selectedLocation.toLowerCase()) return false;
+              }
+              if (selectedProgram && selectedProgram !== 'All' && selectedProgram !== 'All Programs') {
+                if ((r.program || '').toLowerCase() !== selectedProgram.toLowerCase()) return false;
+              }
+              if (selectedBatchId && selectedBatchId !== 'All') {
+                const matchBatch = r.batchId === selectedBatchId || r.batch === selectedBatchId;
+                if (!matchBatch) return false;
+              }
+              return true;
+            });
+            const presentKpiCount = filteredKpiRecords.filter((r) => r.status === 'Present').length;
+            const absentKpiCount = filteredKpiRecords.filter((r) => r.status === 'Absent').length;
+            return (
+              <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                <div className="bg-[#F0FDF4] border border-[#86EFAC]/60 rounded-2xl p-4 flex items-center gap-3.5">
+                  <div className="w-11 h-11 rounded-2xl bg-emerald-500/15 text-emerald-600 flex items-center justify-center shrink-0">
+                    <Users className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="text-2xl font-black text-[#172B50] leading-none">
+                      {presentKpiCount}
+                    </div>
+                    <div className="text-xs font-bold text-emerald-700 mt-1">Present</div>
+                  </div>
                 </div>
-                <div className="text-xs font-bold text-emerald-700 mt-1">Present</div>
-              </div>
-            </div>
 
-            <div className="bg-[#FFF1F2] border border-[#FECDD3]/70 rounded-2xl p-4 flex items-center gap-3.5">
-              <div className="w-11 h-11 rounded-2xl bg-rose-500/15 text-rose-600 flex items-center justify-center shrink-0">
-                <Users className="w-5 h-5" />
-              </div>
-              <div>
-                <div className="text-2xl font-black text-[#172B50] leading-none">
-                  {(data.attendanceRecords || []).filter((r) => r.date === selectedDate && r.status === 'Absent').length}
+                <div className="bg-[#FFF1F2] border border-[#FECDD3]/70 rounded-2xl p-4 flex items-center gap-3.5">
+                  <div className="w-11 h-11 rounded-2xl bg-rose-500/15 text-rose-600 flex items-center justify-center shrink-0">
+                    <Users className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="text-2xl font-black text-[#172B50] leading-none">
+                      {absentKpiCount}
+                    </div>
+                    <div className="text-xs font-bold text-rose-700 mt-1">Absent</div>
+                  </div>
                 </div>
-                <div className="text-xs font-bold text-rose-700 mt-1">Absent</div>
               </div>
-            </div>
-          </div>
+            );
+          })()}
 
           {/* My Classes */}
           <div className="space-y-2.5">
