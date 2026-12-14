@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import QuickAddFab from '../../components/common/QuickAddFab';
 import {
   Calendar,
@@ -91,13 +92,45 @@ export default function DemoManagementModule({ initialFilterLocation = 'All' }) 
 
   // Active conversion dropdown menu
   const [activeConversionDropdown, setActiveConversionDropdown] = useState(null);
+  const [conversionDropdownCoords, setConversionDropdownCoords] = useState({ top: 0, left: 0 });
+
+  const openConversionDropdown = (e, demoId) => {
+    e.stopPropagation();
+    if (activeConversionDropdown === demoId) {
+      setActiveConversionDropdown(null);
+      return;
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    const menuWidth = 200;
+    const menuHeight = 220;
+    const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
+    const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
+
+    const left = Math.max(8, Math.min(rect.left, vw - menuWidth - 8));
+    const spaceBelow = vh - rect.bottom;
+    const top = spaceBelow < menuHeight && rect.top > menuHeight
+      ? Math.max(8, rect.top - menuHeight - 6)
+      : Math.min(vh - menuHeight - 8, rect.bottom + 6);
+
+    setConversionDropdownCoords({ top, left });
+    setActiveConversionDropdown(demoId);
+  };
 
   useEffect(() => {
     const handleGlobalClick = () => {
       setActiveConversionDropdown(null);
     };
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setActiveConversionDropdown(null);
+      }
+    };
     window.addEventListener('click', handleGlobalClick);
-    return () => window.removeEventListener('click', handleGlobalClick);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('click', handleGlobalClick);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
 
   const handleUpdateConversionStage = (demoId, stage) => {
@@ -185,7 +218,9 @@ export default function DemoManagementModule({ initialFilterLocation = 'All' }) 
   const [convertTarget, setConvertTarget] = useState(null);
   const [convertOverrides, setConvertOverrides] = useState({
     preferredBatchId: '',
-    notes: '',
+    startDate: new Date().toISOString().split('T')[0],
+    isUniq: false,
+    paymentInfo: '',
   });
   const [convertResult, setConvertResult] = useState(null);
   const [conversionError, setConversionError] = useState(null);
@@ -211,9 +246,11 @@ export default function DemoManagementModule({ initialFilterLocation = 'All' }) 
       const matchStatus =
         filterStatus === 'All' ||
         (filterStatus === 'Demo Requested'
-          ? ['Demo Requested', 'Requested', 'Pending'].includes(d.status)
+          ? ['Demo Requested', 'Requested', 'Pending'].includes(d.status) || d.conversionStatus === 'Demo Requested'
           : filterStatus === 'Demo Attended'
-          ? ['Demo Attended', 'Attended', 'Completed'].includes(d.status)
+          ? ['Demo Attended', 'Attended', 'Completed'].includes(d.status) || d.conversionStatus === 'Demo Attended'
+          : filterStatus === 'Demo Not Attended'
+          ? ['Demo Not Attended', 'Not Attended', 'No Show'].includes(d.status) || d.conversionStatus === 'Demo Not Attended'
           : d.status === filterStatus);
       const matchProg = filterProgram === 'All' || d.program === filterProgram;
       const scheduledDate = (d.demoDate || d.date || '').split('T')[0];
@@ -484,7 +521,7 @@ export default function DemoManagementModule({ initialFilterLocation = 'All' }) 
       </div>
 
       {/* KPI Cards Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 sm:gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 sm:gap-5">
         <KpiCard
           title="Total Demos"
           value={metrics.totalDemos || 0}
@@ -538,18 +575,26 @@ export default function DemoManagementModule({ initialFilterLocation = 'All' }) 
           {
             key: 'Demo Requested',
             label: 'Demo Requested',
-            count: (data.demos || []).filter((d) =>
-              ['Demo Requested', 'Requested', 'Pending'].includes(d.status)
+            count: (data.demos || []).filter(
+              (d) => ['Demo Requested', 'Requested', 'Pending'].includes(d.status) || d.conversionStatus === 'Demo Requested'
             ).length,
             icon: Clock,
           },
           {
             key: 'Demo Attended',
             label: 'Demo Attended',
-            count: (data.demos || []).filter((d) =>
-              ['Demo Attended', 'Attended', 'Completed'].includes(d.status)
+            count: (data.demos || []).filter(
+              (d) => ['Demo Attended', 'Attended', 'Completed'].includes(d.status) || d.conversionStatus === 'Demo Attended'
             ).length,
             icon: PlayCircle,
+          },
+          {
+            key: 'Demo Not Attended',
+            label: 'Demo Not Attended',
+            count: (data.demos || []).filter(
+              (d) => ['Demo Not Attended', 'Not Attended', 'No Show'].includes(d.status) || d.conversionStatus === 'Demo Not Attended'
+            ).length,
+            icon: XCircle,
           },
         ].map((tab) => {
           const Icon = tab.icon;
@@ -945,10 +990,7 @@ export default function DemoManagementModule({ initialFilterLocation = 'All' }) 
                         <div className="relative inline-block text-left">
                           <button
                             type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setActiveConversionDropdown(activeConversionDropdown === demo.id ? null : demo.id);
-                            }}
+                            onClick={(e) => openConversionDropdown(e, demo.id)}
                             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold border transition-all cursor-pointer shadow-2xs ${convCfg.badgeClass}`}
                             title="Click to update conversion status"
                           >
@@ -961,10 +1003,17 @@ export default function DemoManagementModule({ initialFilterLocation = 'All' }) 
                             />
                           </button>
 
-                          {activeConversionDropdown === demo.id && (
+                          {activeConversionDropdown === demo.id && createPortal(
                             <div
                               onClick={(e) => e.stopPropagation()}
-                              className="absolute left-0 mt-1.5 w-48 rounded-xl bg-white shadow-xl border border-[#172B501A] py-1.5 z-40 animate-in fade-in zoom-in-95 duration-100"
+                              style={{
+                                position: 'fixed',
+                                top: conversionDropdownCoords.top,
+                                left: conversionDropdownCoords.left,
+                                width: '200px',
+                                zIndex: 9999,
+                              }}
+                              className="rounded-xl bg-white shadow-xl border border-[#172B501A] py-1.5 animate-in fade-in zoom-in-95 duration-100"
                             >
                               <div className="px-3 py-1 text-[10px] font-extrabold text-[#172B50]/60 uppercase tracking-wider border-b border-[#172B5010] mb-1">
                                 Conversion Status
@@ -993,7 +1042,8 @@ export default function DemoManagementModule({ initialFilterLocation = 'All' }) 
                                   </button>
                                 );
                               })}
-                            </div>
+                            </div>,
+                            document.body
                           )}
                         </div>
                       </td>
@@ -1725,18 +1775,57 @@ export default function DemoManagementModule({ initialFilterLocation = 'All' }) 
                 )}
               </div>
 
-              {/* Notes */}
-              <div>
-                <label className="block text-xs font-bold text-[#172B50] mb-1">
-                  Admission Notes / Medical Record
+              {/* Start Date & UNIQ Checkbox */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
+                <div>
+                  <label className="block text-xs font-bold text-[#172B50] mb-1">
+                    Start Date *
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={convertOverrides.startDate || new Date().toISOString().split('T')[0]}
+                    onChange={(e) =>
+                      setConvertOverrides({ ...convertOverrides, startDate: e.target.value })
+                    }
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-[#172B5022] text-[#172B50] bg-white font-semibold"
+                  />
+                </div>
+
+                <label className="flex items-start gap-2.5 p-3 rounded-xl bg-[#F8FAFC] border border-[#172B5018] cursor-pointer hover:border-[#F4510B]/40 transition-colors mt-0 sm:mt-5">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(convertOverrides.isUniq)}
+                    onChange={(e) =>
+                      setConvertOverrides({ ...convertOverrides, isUniq: e.target.checked })
+                    }
+                    className="mt-0.5 w-4 h-4 accent-[#F4510B] rounded cursor-pointer shrink-0"
+                  />
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-xs font-extrabold text-[#172B50]">UNIQ</span>
+                      <Info className="w-3.5 h-3.5 text-[#172B50]/60 shrink-0" />
+                    </div>
+                    <p className="text-[11px] text-[#172B50]/70 leading-snug mt-0.5">
+                      Mark if the child is a special needs child (UNIQ program).
+                    </p>
+                  </div>
                 </label>
-                <input
-                  type="text"
-                  value={convertOverrides.notes}
+              </div>
+
+              {/* Payment Information */}
+              <div className="p-3.5 rounded-2xl bg-[#FFF4E8]/70 border border-[#F4510B]/20 space-y-2">
+                <label className="block text-xs font-extrabold text-[#172B50]">
+                  Payment Information
+                </label>
+                <textarea
+                  rows={3}
+                  placeholder="Enter payment details (e.g., amount, mode, transaction ID, plan, installments, remarks...)"
+                  value={convertOverrides.paymentInfo || ''}
                   onChange={(e) =>
-                    setConvertOverrides({ ...convertOverrides, notes: e.target.value })
+                    setConvertOverrides({ ...convertOverrides, paymentInfo: e.target.value })
                   }
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-[#172B5022] text-[#172B50]"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-[#172B5022] text-[#172B50] bg-white resize-y focus:outline-none focus:border-[#F4510B]"
                 />
               </div>
 

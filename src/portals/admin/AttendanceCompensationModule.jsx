@@ -397,7 +397,7 @@ export default function AttendanceCompensationModule() {
 
       {/* SUBTAB 5: Leave Requests (Centralized Student Leaves & Coach Leaves) */}
       {currentTab === 'leave_requests' && (
-        <AdminLeaveManagementTab />
+        <AdminLeaveManagementTab initialTab={activeSubTab === 'coach_leaves' ? 'coach_leaves' : 'student_leaves'} />
       )}
 
       {/* SUBTAB 6: Compensation Class Management */}

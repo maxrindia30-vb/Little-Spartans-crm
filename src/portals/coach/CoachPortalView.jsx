@@ -111,15 +111,15 @@ export default function CoachPortalView() {
     }
     return (
       data.coaches?.[0] || {
-        id: 'COACH-ARUN',
-        name: 'Arun Prakash',
-        specialization: 'Movement & Athletics',
-        experience: '5+ years',
-        certification: 'Senior Spartan Coach',
-        email: 'arun.prakash@littlespartans.co.in',
-        center: data.academy?.centers?.[0] || 'KK NAGAR',
-        rating: '4.9',
-        avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+        id: currentUser?.id || '',
+        name: currentUser?.name || 'Coach',
+        specialization: currentUser?.specialization || '',
+        experience: '',
+        certification: '',
+        email: currentUser?.email || '',
+        center: currentUser?.center || data.academy?.centers?.[0] || '',
+        rating: '',
+        avatar: currentUser?.avatar || '',
       }
     );
   }, [currentUser, data.coaches, data.academy]);

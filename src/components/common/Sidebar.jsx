@@ -138,13 +138,25 @@ export default function Sidebar() {
       ],
     },
     {
-      id: 'people',
-      label: 'People Management',
+      id: 'kids_parents',
+      label: 'Kids & Parents',
       icon: Users,
       children: [
         { id: 'students', label: 'Kids', view: 'people', subTab: 'students' },
+        { id: 'student_attendance', label: 'Kids Attendance', view: 'attendance_compensation', subTab: 'student_attendance' },
+        { id: 'compensation_management', label: 'Compensation Classes', view: 'attendance_compensation', subTab: 'compensation_management' },
         { id: 'parents', label: 'Parents', view: 'people', subTab: 'parents' },
+        { id: 'parent_leave_requests', label: 'Parent Leave Requests', view: 'attendance_compensation', subTab: 'leave_requests' },
+      ],
+    },
+    {
+      id: 'coach_management',
+      label: 'Coach Management',
+      icon: CalendarCheck,
+      children: [
         { id: 'coaches', label: 'Coaches', view: 'people', subTab: 'coaches' },
+        { id: 'coach_attendance', label: 'Coach Attendance', view: 'attendance_compensation', subTab: 'coach_attendance' },
+        { id: 'coach_leave_requests', label: 'Coach Leave Requests', view: 'attendance_compensation', subTab: 'coach_leaves' },
       ],
     },
     {
@@ -156,17 +168,6 @@ export default function Sidebar() {
         { id: 'batches', label: 'Training Batches', view: 'programs', subTab: 'batches' },
         { id: 'enrollment_requests', label: 'Enrollment Requests', view: 'programs', subTab: 'enrollment_requests' },
         { id: 'schedules', label: 'Class Schedule', view: 'programs', subTab: 'schedules' },
-      ],
-    },
-    {
-      id: 'attendance_compensation',
-      label: 'Attendance Management',
-      icon: CalendarCheck,
-      children: [
-        { id: 'student_attendance', label: 'Kids Attendance', view: 'attendance_compensation', subTab: 'student_attendance' },
-        { id: 'coach_attendance', label: 'Coach Attendance', view: 'attendance_compensation', subTab: 'coach_attendance' },
-        { id: 'leave_requests', label: 'Leave Requests', view: 'attendance_compensation', subTab: 'leave_requests' },
-        { id: 'compensation_management', label: 'Compensation Classes', view: 'attendance_compensation', subTab: 'compensation_management' },
       ],
     },
     {

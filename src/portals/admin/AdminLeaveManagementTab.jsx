@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Calendar,
   CheckCircle2,
@@ -17,10 +17,14 @@ import { useCrm } from '../../context/CrmContext';
 import CoachLeaveRequestsManager from '../common/CoachLeaveRequestsManager';
 import Modal from '../../components/common/Modal';
 
-export default function AdminLeaveManagementTab() {
+export default function AdminLeaveManagementTab({ initialTab = 'student_leaves' }) {
   const { data, reviewStudentLeave, addToast } = useCrm();
 
-  const [activeLeaveSubTab, setActiveLeaveSubTab] = useState('student_leaves'); // 'student_leaves' | 'coach_leaves'
+  const [activeLeaveSubTab, setActiveLeaveSubTab] = useState(initialTab); // 'student_leaves' | 'coach_leaves'
+
+  useEffect(() => {
+    setActiveLeaveSubTab(initialTab);
+  }, [initialTab]);
   const [filterLocation, setFilterLocation] = useState('All');
   const [filterStatus, setFilterStatus] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');

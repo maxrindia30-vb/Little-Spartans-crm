@@ -36,11 +36,10 @@ export default function CoachStudentAttendanceModule({ coachProfile }) {
   const effectiveCoachProfile = useMemo(() => {
     if (coachProfile && coachProfile.id) return coachProfile;
     return (
-      (data.coaches || []).find(c => c.id === 'COACH-ARUN' || c.name?.toLowerCase().includes('arun')) ||
       (data.coaches || [])[0] || {
-        id: 'COACH-ARUN',
-        name: 'Arun Prakash',
-        center: 'KK NAGAR',
+        id: '',
+        name: 'Coach',
+        center: '',
         role: 'coach'
       }
     );

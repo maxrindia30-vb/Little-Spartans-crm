@@ -1,0 +1,78 @@
+name: lscrm
+
+services:
+  maxr-postgres:
+    image: postgres:16-alpine
+    container_name: lscrm-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: spartans
+      POSTGRES_PASSWORD: spartans_dev
+      POSTGRES_DB: little_spartans_crm
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U spartans -d little_spartans_crm"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  maxr-redis:
+    image: redis:7-alpine
+    container_name: lscrm-redis
+    restart: unless-stopped
+    ports:
+      - "6380:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  maxr-mailpit:
+    image: axllent/mailpit:latest
+    container_name: lscrm-mailpit
+    restart: unless-stopped
+    ports:
+      - "1026:1025"
+      - "8026:8025"
+
+  api:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    container_name: lscrm-api
+    restart: unless-stopped
+    depends_on:
+      maxr-postgres:
+        condition: service_healthy
+      maxr-redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      CORS_ORIGIN: http://localhost:5173
+      DATABASE_URL: postgres://spartans:spartans_dev@maxr-postgres:5432/little_spartans_crm
+      REDIS_URL: redis://maxr-redis:6379
+      JWT_SECRET: dev-little-spartans-jwt-secret
+      SMTP_HOST: maxr-mailpit
+      SMTP_PORT: 1025
+    ports:
+      - "4001:4000"
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: lscrm-nginx
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "8081:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+
+volumes:
+  postgres_data:
+  storage_data:

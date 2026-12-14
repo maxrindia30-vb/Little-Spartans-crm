@@ -106,9 +106,9 @@ export default function EquipmentManagementModule({
   const activeCoach = useMemo(() => {
     if (!isCoach) return null;
     return (data.coaches || []).find((c) => c.id === activeCoachId) || (data.coaches && data.coaches[0]) || {
-      name: currentUser?.name || 'Coach Arun Prakash',
-      center: 'KK NAGAR',
-      id: 'COACH-1'
+      name: currentUser?.name || 'Coach',
+      center: currentUser?.center || '',
+      id: currentUser?.id || ''
     };
   }, [data.coaches, activeCoachId, isCoach, currentUser]);
 
@@ -348,7 +348,7 @@ export default function EquipmentManagementModule({
   // Handlers for Coach Equipment Requirement / Damage Report
   const handleOpenRequestModal = (targetItem = null) => {
     const loc = availableLocations[0] || 'KK NAGAR';
-    const cName = activeCoach?.name || currentUser?.name || 'Arun Prakash';
+    const cName = activeCoach?.name || currentUser?.name || 'Coach';
 
     if (targetItem) {
       setRequestForm({

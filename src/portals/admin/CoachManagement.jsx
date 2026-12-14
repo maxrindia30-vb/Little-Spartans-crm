@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   UserCheck,
   Star,
@@ -164,6 +165,7 @@ export default function CoachManagement() {
   // Filtered coaches
   const filteredCoaches = useMemo(() => {
     return (data.coaches || []).filter(coach => {
+      if (coach.isArchived || coach.status === 'Archived') return false;
       const q = searchQuery.toLowerCase().trim();
       const matchesSearch = !q ||
         (coach.name && coach.name.toLowerCase().includes(q)) ||
@@ -826,6 +828,16 @@ export default function CoachManagement() {
                     >
                       <Edit3 className="w-3.5 h-3.5" />
                       <span>Edit</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setCoachToDelete(coach)}
+                      className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 rounded-xl transition-all cursor-pointer"
+                      title="Remove Coach"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Remove</span>
                     </button>
                   </div>
 
@@ -1744,15 +1756,23 @@ export default function CoachManagement() {
             </div>
 
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* ======================================================== */}
       {/* 6. VIEW COACH PROFILE MODAL                              */}
       {/* ======================================================== */}
-      {viewingCoach && (
-        <div className="fixed inset-0 z-50 bg-[#172B50]/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-3xl w-full border border-[#172B501A] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 my-auto flex flex-col max-h-[92vh]">
+      {viewingCoach && createPortal(
+        <div
+          onClick={() => setViewingCoach(null)}
+          className="fixed inset-0 z-50 bg-[#172B50]/65 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-3xl border border-[#172B501A] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 flex flex-col"
+            style={{ width: 'min(760px, calc(100vw - 32px))', maxHeight: 'calc(100dvh - 32px)' }}
+          >
 
             {/* Profile Header Banner */}
             <div className="bg-[#FFF4E8] border-b border-[#172B5015] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0">
@@ -2032,7 +2052,8 @@ export default function CoachManagement() {
             </div>
 
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* ======================================================== */}
@@ -2443,7 +2464,8 @@ export default function CoachManagement() {
             </div>
 
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Confirmation Dialog before Saving Profile Edits */}
@@ -2474,7 +2496,90 @@ export default function CoachManagement() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
+      )}
+
+      {coachToDelete && createPortal(
+        <div
+          onClick={() => setCoachToDelete(null)}
+          className="fixed inset-0 z-50 bg-[#172B50]/65 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-3xl border border-[#172B501A] shadow-2xl p-6 text-center space-y-4 animate-in fade-in zoom-in-95 duration-150 relative"
+            style={{ width: 'min(420px, calc(100vw - 32px))' }}
+          >
+            <button
+              type="button"
+              onClick={() => setCoachToDelete(null)}
+              className="absolute top-4 right-4 p-1.5 rounded-lg text-gray-400 hover:text-[#172B50] hover:bg-gray-100 transition-colors cursor-pointer"
+              aria-label="Close"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <div className="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mx-auto border border-red-100">
+              <Trash2 className="w-5 h-5" />
+            </div>
+
+            <div className="space-y-1.5">
+              <h3 className="text-lg font-black text-[#172B50]">Remove Coach?</h3>
+              <p className="text-xs font-medium text-[#172B50]/80 leading-relaxed">
+                Are you sure you want to remove <strong className="font-bold text-[#172B50]">{coachToDelete.name}</strong> from the coaches list?
+              </p>
+              <p className="text-[11px] text-[#172B50]/60 leading-relaxed">
+                The coach will be archived, their access will be disabled, and all historical records will be preserved.
+              </p>
+            </div>
+
+            <div className="flex items-center justify-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setCoachToDelete(null)}
+                className="flex-1 px-4 py-2.5 text-xs font-bold text-[#172B50] bg-white border border-gray-200 rounded-xl hover:bg-gray-50 transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const target = coachToDelete;
+                  try {
+                    const token = typeof window !== 'undefined' ? window.localStorage.getItem('ls_api_token') : null;
+                    if (token && target.userId) {
+                      await fetch(`http://localhost:4001/api/v1/admin/coaches/${target.userId}`, {
+                        method: 'DELETE',
+                        headers: { Authorization: `Bearer ${token}` },
+                      });
+                    }
+                    if (typeof updateCoach === 'function') {
+                      updateCoach(target.id, {
+                        status: 'Archived',
+                        isArchived: true,
+                        archivedAt: new Date().toISOString(),
+                        archivedBy: 'Admin',
+                      });
+                    }
+                    if (typeof addToast === 'function') {
+                      addToast(`${target.name} has been archived and access disabled.`, 'success');
+                    }
+                    setCoachToDelete(null);
+                  } catch {
+                    if (typeof addToast === 'function') {
+                      addToast('Failed to remove coach. Please try again.', 'error');
+                    }
+                  }
+                }}
+                className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-bold text-white bg-[#F4510B] rounded-xl hover:brightness-110 transition-all shadow-xs cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Remove Coach</span>
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
       )}
 
     </div>

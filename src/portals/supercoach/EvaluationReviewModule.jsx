@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import ComingSoonOverlay from '../../components/common/ComingSoonOverlay';
 import {
   Shield,
   ShieldCheck,
@@ -528,7 +529,13 @@ export default function EvaluationReviewModule() {
   };
 
   return (
-    <div className="space-y-5 animate-slide-up pb-8">
+    <div className="relative min-h-[calc(100vh-4rem)]">
+      {/* Original Evaluation Review Content (softly blurred & non-interactive) */}
+      <div
+        className="space-y-5 animate-slide-up pb-8 select-none pointer-events-none"
+        style={{ filter: 'blur(6px)' }}
+        aria-hidden="true"
+      >
       
       {/* ============================================================ */}
       {/* 1. HEADER (Exact match with reference screenshot)            */}
@@ -2297,6 +2304,10 @@ export default function EvaluationReviewModule() {
         </div>
       </Modal>
 
+      </div>
+
+      {/* Centered Coming Soon Glassmorphism Overlay */}
+      <ComingSoonOverlay description="The Evaluation Review module is under development and will be available soon." />
     </div>
   );
 }
