@@ -32,6 +32,8 @@ import Modal from '../../components/common/Modal';
 
 export default function CoachStudentAttendanceModule({ coachProfile }) {
   const { data, saveBatchAttendance, addToast } = useCrm();
+  const [screenMode, setScreenMode] = useState('overview'); // 'overview' | 'details' | 'mark'
+  const [detailTab, setDetailTab] = useState('Present'); // 'Present' | 'Absent'
 
   const effectiveCoachProfile = useMemo(() => {
     if (coachProfile && coachProfile.id) return coachProfile;
@@ -463,6 +465,204 @@ export default function CoachStudentAttendanceModule({ coachProfile }) {
 
   return (
     <div className="space-y-4 sm:space-y-5 animate-in fade-in duration-200">
+      {screenMode === 'overview' && (
+        <div className="space-y-5">
+          {/* Date Selector */}
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-white rounded-2xl border border-[#172B5018] p-3.5 shadow-2xs">
+            <div className="flex items-center gap-2">
+              <Calendar className="w-4 h-4 text-[#F4510B]" />
+              <input
+                type="date"
+                value={selectedDate}
+                onChange={(e) => setSelectedDate(e.target.value)}
+                className="text-xs font-bold text-[#172B50] bg-transparent outline-none cursor-pointer"
+              />
+            </div>
+            <span className="text-xs font-semibold text-[#172B50]/60">
+              {assignedBatches.length} Assigned {assignedBatches.length === 1 ? 'Class' : 'Classes'}
+            </span>
+          </div>
+
+          {/* Two KPI Cards Only: Present & Absent */}
+          <div className="grid grid-cols-2 gap-3 sm:gap-4">
+            <div className="bg-[#F0FDF4] border border-[#86EFAC]/60 rounded-2xl p-4 flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-2xl bg-emerald-500/15 text-emerald-600 flex items-center justify-center shrink-0">
+                <Users className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="text-2xl font-black text-[#172B50] leading-none">
+                  {(data.attendanceRecords || []).filter((r) => r.date === selectedDate && r.status === 'Present').length}
+                </div>
+                <div className="text-xs font-bold text-emerald-700 mt-1">Present</div>
+              </div>
+            </div>
+
+            <div className="bg-[#FFF1F2] border border-[#FECDD3]/70 rounded-2xl p-4 flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-2xl bg-rose-500/15 text-rose-600 flex items-center justify-center shrink-0">
+                <Users className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="text-2xl font-black text-[#172B50] leading-none">
+                  {(data.attendanceRecords || []).filter((r) => r.date === selectedDate && r.status === 'Absent').length}
+                </div>
+                <div className="text-xs font-bold text-rose-700 mt-1">Absent</div>
+              </div>
+            </div>
+          </div>
+
+          {/* My Classes */}
+          <div className="space-y-2.5">
+            <h3 className="text-sm font-black text-[#172B50]">
+              My Classes ({assignedBatches.length})
+            </h3>
+            {assignedBatches.length === 0 ? (
+              <div className="bg-white rounded-2xl border border-[#172B5014] p-8 text-center text-xs text-[#172B50]/60">
+                No classes assigned yet.
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {assignedBatches.map((batch) => {
+                  const enrolled = (data.students || []).filter((s) =>
+                    isChildActivelyEnrolledInBatch(s, batch)
+                  );
+                  const dayRecs = (data.attendanceRecords || []).filter(
+                    (r) => r.date === selectedDate && (r.batchId === batch.id || r.batch === batch.name)
+                  );
+                  const pCount = dayRecs.filter((r) => r.status === 'Present').length;
+                  const aCount = dayRecs.filter((r) => r.status === 'Absent').length;
+                  const initial = (batch.name || 'C').charAt(0).toUpperCase();
+                  return (
+                    <button
+                      key={batch.id || batch.name}
+                      type="button"
+                      onClick={() => {
+                        setSelectedBatchId(batch.id || batch.name);
+                        setScreenMode('details');
+                      }}
+                      className="w-full bg-white rounded-2xl border border-[#172B5014] p-3.5 flex items-center justify-between gap-3 hover:border-[#F4510B]/50 hover:shadow-xs transition-all text-left cursor-pointer"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-10 h-10 rounded-full bg-[#F4510B] text-white font-black text-sm flex items-center justify-center shrink-0">
+                          {initial}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-sm font-extrabold text-[#172B50] truncate">{batch.name}</div>
+                          <div className="text-[11px] text-[#172B50]/65">
+                            {batch.center || batch.location || 'Academy'} • {enrolled.length} enrolled
+                          </div>
+                          <div className="text-[11px] font-bold mt-0.5">
+                            <span className="text-emerald-600">{pCount}P</span>
+                            <span className="text-gray-300 mx-1.5">|</span>
+                            <span className="text-rose-600">{aCount}A</span>
+                          </div>
+                        </div>
+                      </div>
+                      <ArrowRight className="w-4 h-4 text-[#172B50]/50 shrink-0" />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {screenMode === 'details' && selectedBatch && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-white rounded-2xl border border-[#172B5014] p-4">
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setScreenMode('overview')}
+                className="p-2 rounded-xl bg-[#FFF4E8] text-[#172B50] hover:bg-[#F4510B] hover:text-white transition-colors cursor-pointer"
+              >
+                <ArrowRight className="w-4 h-4 rotate-180" />
+              </button>
+              <div>
+                <h3 className="text-base font-black text-[#172B50]">{selectedBatch.name}</h3>
+                <p className="text-xs text-[#172B50]/65">
+                  {selectedBatch.center || selectedBatch.location || 'Academy'} • {batchStudents.length} enrolled • {selectedDate}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setScreenMode('mark')}
+              className="px-4 py-2 rounded-xl bg-[#F4510B] text-white text-xs font-extrabold hover:brightness-110 transition-all cursor-pointer shadow-xs"
+            >
+              Mark Attendance
+            </button>
+          </div>
+
+          <div className="flex items-center gap-2 bg-white p-1 rounded-full border border-[#172B5014] w-fit">
+            {['Present', 'Absent'].map((tab) => {
+              const count = batchStudents.filter((s) => attendanceDraft[s.id] === tab).length;
+              const active = detailTab === tab;
+              return (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => setDetailTab(tab)}
+                  className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                    active ? 'bg-[#F4510B] text-white' : 'text-[#172B50] hover:bg-[#FFF4E8]'
+                  }`}
+                >
+                  {tab} ({count})
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="bg-white rounded-2xl border border-[#172B5014] divide-y divide-[#172B500C]">
+            {batchStudents
+              .filter((s) => attendanceDraft[s.id] === detailTab)
+              .map((s) => {
+                const hist = (data.attendanceRecords || []).filter((r) => r.studentId === s.id);
+                const pHist = hist.filter((r) => r.status === 'Present').length;
+                const aHist = hist.filter((r) => r.status === 'Absent').length;
+                return (
+                  <div key={s.id} className="p-3.5 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-9 h-9 rounded-full bg-[#FFF4E8] text-[#F4510B] font-black text-xs flex items-center justify-center shrink-0">
+                        {(s.name || 'S').charAt(0).toUpperCase()}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-xs font-extrabold text-[#172B50] truncate">{s.name}</div>
+                        <div className="text-[11px] text-[#172B50]/65 truncate">
+                          {s.program || selectedBatch.program} • {selectedBatch.name}
+                        </div>
+                        <div className="text-[11px] font-bold">
+                          <span className="text-emerald-600">{pHist}P</span>
+                          <span className="text-gray-300 mx-1">|</span>
+                          <span className="text-rose-600">{aHist}A</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            {batchStudents.filter((s) => attendanceDraft[s.id] === detailTab).length === 0 && (
+              <div className="p-6 text-center text-xs text-[#172B50]/60">
+                No students marked {detailTab} for {selectedDate}.
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {screenMode === 'mark' && (
+      <>
+      <div className="flex items-center justify-between bg-white rounded-2xl border border-[#172B5014] px-4 py-2.5">
+        <button
+          type="button"
+          onClick={() => setScreenMode('details')}
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-[#172B50] hover:text-[#F4510B] cursor-pointer"
+        >
+          <ArrowRight className="w-4 h-4 rotate-180" />
+          <span>Back to Class Details</span>
+        </button>
+        <span className="text-xs font-extrabold text-[#172B50]">Mark Attendance</span>
+      </div>
       {/* ============================================================ */}
       {/* 2. DEPENDENT LOCATION / PROGRAM / BATCH / SESSION SELECTION  */}
       {/* ============================================================ */}
@@ -1057,6 +1257,8 @@ export default function CoachStudentAttendanceModule({ coachProfile }) {
             </div>
           </div>
         </Modal>
+      )}
+      </>
       )}
 
     </div>
