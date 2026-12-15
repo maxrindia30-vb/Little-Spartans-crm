@@ -473,8 +473,8 @@ export default function CoachStudentAttendanceModule({ coachProfile }) {
               <Calendar className="w-4 h-4 text-[#F4510B]" />
               <input
                 type="date"
-                value={selectedDate}
-                onChange={(e) => setSelectedDate(e.target.value)}
+                value={sessionDate}
+                onChange={(e) => setSessionDate(e.target.value)}
                 className="text-xs font-bold text-[#172B50] bg-transparent outline-none cursor-pointer"
               />
             </div>
@@ -488,7 +488,7 @@ export default function CoachStudentAttendanceModule({ coachProfile }) {
             const assignedIds = new Set(assignedBatches.map((b) => b.id).filter(Boolean));
             const assignedNames = new Set(assignedBatches.map((b) => (b.name || '').toLowerCase()).filter(Boolean));
             const filteredKpiRecords = (data.attendanceRecords || []).filter((r) => {
-              if (r.date !== selectedDate) return false;
+              if (r.date !== sessionDate) return false;
               const inAssigned =
                 (r.batchId && assignedIds.has(r.batchId)) ||
                 (r.batch && assignedNames.has(r.batch.toLowerCase()));
@@ -553,7 +553,7 @@ export default function CoachStudentAttendanceModule({ coachProfile }) {
                     isChildActivelyEnrolledInBatch(s, batch)
                   );
                   const dayRecs = (data.attendanceRecords || []).filter(
-                    (r) => r.date === selectedDate && (r.batchId === batch.id || r.batch === batch.name)
+                    (r) => r.date === sessionDate && (r.batchId === batch.id || r.batch === batch.name)
                   );
                   const pCount = dayRecs.filter((r) => r.status === 'Present').length;
                   const aCount = dayRecs.filter((r) => r.status === 'Absent').length;
@@ -608,7 +608,7 @@ export default function CoachStudentAttendanceModule({ coachProfile }) {
               <div>
                 <h3 className="text-base font-black text-[#172B50]">{selectedBatch.name}</h3>
                 <p className="text-xs text-[#172B50]/65">
-                  {selectedBatch.center || selectedBatch.location || 'Academy'} • {batchStudents.length} enrolled • {selectedDate}
+                  {selectedBatch.center || selectedBatch.location || 'Academy'} • {batchStudents.length} enrolled • {sessionDate}
                 </p>
               </div>
             </div>
@@ -670,7 +670,7 @@ export default function CoachStudentAttendanceModule({ coachProfile }) {
               })}
             {batchStudents.filter((s) => attendanceDraft[s.id] === detailTab).length === 0 && (
               <div className="p-6 text-center text-xs text-[#172B50]/60">
-                No students marked {detailTab} for {selectedDate}.
+                No students marked {detailTab} for {sessionDate}.
               </div>
             )}
           </div>
