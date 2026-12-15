@@ -125,15 +125,21 @@ coachRouter.post('/kids-attendance', async (req, res, next) => {
 
     const { batchId, sessionDate, records } = parsed.data;
 
-    for (const item of records) {
-      await query(
-        `INSERT INTO student_attendance (student_id, batch_id, session_date, status, marked_by_user_id, notes)
-         VALUES ($1, $2, $3, $4, $5, $6)
-         ON CONFLICT (student_id, batch_id, session_date)
-         DO UPDATE SET status = EXCLUDED.status, marked_by_user_id = EXCLUDED.marked_by_user_id, notes = EXCLUDED.notes, updated_at = NOW()`,
-        [item.studentId, batchId, sessionDate, item.status, req.user!.id, item.notes ?? null]
-      );
-    }
+    const studentIds = records.map((r) => r.studentId);
+    const statuses = records.map((r) => r.status);
+    const notesList = records.map((r) => r.notes ?? null);
+
+    await query(
+      `INSERT INTO student_attendance (student_id, batch_id, session_date, status, marked_by_user_id, notes)
+       SELECT s_id, $2::uuid, $3::date, st, $4::uuid, n
+       FROM UNNEST($1::uuid[], $5::text[], $6::text[]) AS t(s_id, st, n)
+       ON CONFLICT (student_id, batch_id, session_date)
+       DO UPDATE SET status = EXCLUDED.status,
+                     marked_by_user_id = EXCLUDED.marked_by_user_id,
+                     notes = EXCLUDED.notes,
+                     updated_at = NOW()`,
+      [studentIds, batchId, sessionDate, req.user!.id, statuses, notesList]
+    );
 
     res.json({ saved: records.length, batchId, sessionDate });
   } catch (err) {

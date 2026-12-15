@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { query } from '../../db/pool.js';
+import { getCachedJson, setCachedJson } from '../../lib/redis.js';
 import { requireAuth, requireRole } from '../../middleware/auth.js';
 import { createCoachAccount, createCoachSchema, listCoaches } from '../coach/coachCreation.service.js';
 
@@ -30,9 +31,15 @@ adminRouter.get('/overview', async (_req, res, next) => {
 
 adminRouter.get('/locations', async (_req, res, next) => {
   try {
+    const cached = await getCachedJson('lscrm:locations');
+    if (cached) {
+      res.json({ locations: cached });
+      return;
+    }
     const result = await query(
       `SELECT id, code, name, address, program_types, is_active FROM locations ORDER BY name ASC`
     );
+    await setCachedJson('lscrm:locations', result.rows, 300);
     res.json({ locations: result.rows });
   } catch (err) {
     next(err);
@@ -41,11 +48,17 @@ adminRouter.get('/locations', async (_req, res, next) => {
 
 adminRouter.get('/programs', async (_req, res, next) => {
   try {
+    const cached = await getCachedJson('lscrm:programs');
+    if (cached) {
+      res.json({ programs: cached });
+      return;
+    }
     const result = await query(
       `SELECT id, code, name, description, total_sessions, makeup_enabled, max_makeup_sessions, is_active
        FROM programs
        ORDER BY name ASC`
     );
+    await setCachedJson('lscrm:programs', result.rows, 300);
     res.json({ programs: result.rows });
   } catch (err) {
     next(err);

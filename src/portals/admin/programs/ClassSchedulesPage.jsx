@@ -601,6 +601,13 @@ export default function ClassSchedulesPage() {
       ? [{ coachId: coach2Obj.id, coachName: coach2Obj.name, coachAvatar: coach2Obj.avatar || null }]
       : [];
 
+    if (scheduleForm.startTime && scheduleForm.endTime && scheduleForm.endTime <= scheduleForm.startTime) {
+      if (typeof addToast === 'function') {
+        addToast('End Time must be later than Start Time.', 'error');
+      }
+      return;
+    }
+
     const formatTime12h = (time24) => {
       if (!time24) return '';
       const [h, m] = time24.split(':').map(Number);
