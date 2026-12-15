@@ -4,6 +4,7 @@ import QuickAddFab from '../../components/common/QuickAddFab';
 import {
   Calendar,
   Clock,
+  Info,
   MapPin,
   UserCheck,
   Plus,
