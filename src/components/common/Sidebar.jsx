@@ -873,7 +873,7 @@ export default function Sidebar() {
                 (item.id === 'profile' && (currentView === 'profile' || currentView === 'workspace'));
 
               const hasChildren = Array.isArray(item.children) && item.children.length > 0;
-              const isMenuExpanded = hasChildren && (expandedMenus?.[item.id] ?? currentView === item.id);
+              const isMenuExpanded = hasChildren && (expandedMenu === item.id || currentView === item.id);
 
               if (hasChildren) {
                 return (
@@ -881,7 +881,7 @@ export default function Sidebar() {
                     <button
                       type="button"
                       onClick={() => {
-                        setExpandedMenus((prev) => ({ ...prev, [item.id]: !(prev?.[item.id] ?? currentView === item.id) }));
+                        setExpandedMenu((prev) => (prev === item.id ? null : item.id));
                         if (currentView !== item.id) {
                           handleNavItemClick(item.id);
                         }
