@@ -833,7 +833,6 @@ export default function CoachManagementModule({ onNavigateToEvaluations }) {
           { id: 'all', label: 'All Coaches', count: kpiCounts.total },
           { id: 'active', label: 'Active', count: kpiCounts.active },
           { id: 'inactive', label: 'Inactive', count: kpiCounts.inactive },
-          { id: 'on_leave', label: 'On Leave', count: kpiCounts.onLeave },
           { id: 'new_joins', label: 'New Joins', count: kpiCounts.newJoins }
         ].map((tab) => {
           const isActive = statusTab === tab.id;
