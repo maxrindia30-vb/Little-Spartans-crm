@@ -396,7 +396,7 @@ export default function Sidebar() {
       label: 'Coach Management',
       icon: UserCheck,
       children: [
-        { id: 'coaches_directory', label: 'Coach Management', view: 'coaches', subTab: 'directory' },
+        { id: 'coaches_directory', label: 'Coaches', view: 'coaches', subTab: 'directory' },
         { id: 'coach_attendance', label: 'Coach Attendance', view: 'coaches', subTab: 'coach_calendar' },
         { id: 'coach_leave_requests', label: 'Coach Leave Requests', view: 'coaches', subTab: 'coach_leaves' },
       ],
