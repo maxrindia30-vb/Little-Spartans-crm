@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { 
   Home, 
+  ChevronUp,
   Users, 
   GraduationCap, 
   User, 
