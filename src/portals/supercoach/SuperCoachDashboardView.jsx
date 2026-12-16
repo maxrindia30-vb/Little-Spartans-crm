@@ -615,49 +615,23 @@ export default function SuperCoachDashboardView({
               </div>
             </div>
 
-            <div className="py-3">
-              <div className={`grid ${avgEvalScore !== null ? 'grid-cols-3' : 'grid-cols-2'} gap-2.5`}>
-                <div className="p-2.5 rounded-xl bg-amber-50/80 border border-amber-200/80 text-center">
-                  <div className="flex items-center justify-center gap-1 text-amber-700 mb-0.5">
-                    <Clock className="w-3 h-3" />
-                    <span className="text-[10px] font-bold text-[#172B50]">Pending</span>
-                  </div>
-                  <strong className="text-lg sm:text-xl font-black text-[#172B50] block leading-tight">
-                    {pendingEvalsCount}
-                  </strong>
-                  <span className="text-[9px] font-bold text-[#172B50]/55 uppercase tracking-tight block mt-0.5">
-                    Evaluations
-                  </span>
-                </div>
-
-                <div className="p-2.5 rounded-xl bg-emerald-50/80 border border-emerald-200/80 text-center">
-                  <div className="flex items-center justify-center gap-1 text-emerald-700 mb-0.5">
-                    <CheckCircle2 className="w-3 h-3" />
-                    <span className="text-[10px] font-bold text-[#172B50]">Completed</span>
-                  </div>
-                  <strong className="text-lg sm:text-xl font-black text-[#172B50] block leading-tight">
-                    {completedEvalsCount}
-                  </strong>
-                  <span className="text-[9px] font-bold text-[#172B50]/55 uppercase tracking-tight block mt-0.5">
-                    Evaluations
-                  </span>
-                </div>
-
-                {avgEvalScore !== null && (
-                  <div className="p-2.5 rounded-xl bg-[#FFF5ED] border border-[#F4510B20] text-center">
-                    <div className="flex items-center justify-center gap-1 text-[#F4510B] mb-0.5">
-                      <Award className="w-3 h-3" />
-                      <span className="text-[10px] font-bold text-[#172B50]">Avg Score</span>
-                    </div>
-                    <strong className="text-lg sm:text-xl font-black text-[#172B50] block leading-tight">
-                      {avgEvalScore}
-                    </strong>
-                    <span className="text-[9px] font-bold text-[#172B50]/55 uppercase tracking-tight block mt-0.5">
-                      Rating
-                    </span>
-                  </div>
-                )}
+            <div className="flex flex-col items-center justify-center text-center py-3">
+              {/* Clipboard + Hourglass illustration */}
+              <div className="relative inline-flex items-center justify-center mb-2.5">
+                <svg viewBox="0 0 64 56" className="w-12 h-11" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <rect x="12" y="10" width="32" height="38" rx="5" fill="#FFF4E8" stroke="#F4510B" strokeWidth="2.2" />
+                  <rect x="21" y="5" width="14" height="7" rx="2.5" fill="#F4510B" />
+                  <path d="M19 22H37M19 29H33M19 36H29" stroke="#172B50" strokeWidth="2" strokeLinecap="round" />
+                  <circle cx="46" cy="40" r="10" fill="#FFFFFF" stroke="#F4510B" strokeWidth="2" />
+                  <path d="M42.5 35.5H49.5L46 40L49.5 44.5H42.5L46 40L42.5 35.5Z" fill="#F4510B" />
+                </svg>
               </div>
+              <span className="inline-block px-4 py-1 rounded-full bg-[#FFE8D9] text-[#B53D08] text-xs font-extrabold tracking-tight mb-1.5">
+                Coming Soon
+              </span>
+              <p className="text-[11px] font-medium text-[#172B50]/65 max-w-xs">
+                The Evaluation Review module is under development and will be available soon.
+              </p>
             </div>
           </div>
 

@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { z } from 'zod';
 import { query } from '../../db/pool.js';
 import { requireAuth, requireRole } from '../../middleware/auth.js';
 import { createCoachAccount, createCoachSchema, listCoaches } from '../coach/coachCreation.service.js';
@@ -80,6 +81,37 @@ superCoachRouter.get('/equipment', async (_req, res, next) => {
        ORDER BY e.name ASC`
     );
     res.json({ equipment: result.rows });
+  } catch (err) {
+    next(err);
+  }
+});
+
+const leaveDecisionSchema = z.object({
+  status: z.enum(['Approved', 'Rejected']),
+});
+
+superCoachRouter.patch('/leave-requests/:id', async (req, res, next) => {
+  try {
+    const parsed = leaveDecisionSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid decision payload', details: parsed.error.flatten() });
+      return;
+    }
+
+    const result = await query(
+      `UPDATE coach_leave_requests
+       SET status = $1, reviewed_by_user_id = $2, reviewed_at = NOW()
+       WHERE id = $3
+       RETURNING *`,
+      [parsed.data.status, req.user!.id, req.params.id]
+    );
+
+    if (!result.rows[0]) {
+      res.status(404).json({ error: 'Leave request not found' });
+      return;
+    }
+
+    res.json({ leaveRequest: result.rows[0] });
   } catch (err) {
     next(err);
   }

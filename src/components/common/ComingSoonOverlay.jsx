@@ -17,7 +17,7 @@ export default function ComingSoonOverlay({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-6 bg-white/45"
+      className="fixed inset-0 md:left-[260px] z-20 flex items-center justify-center p-4 sm:p-6 bg-white/45"
       style={{ backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)' }}
     >
       <div

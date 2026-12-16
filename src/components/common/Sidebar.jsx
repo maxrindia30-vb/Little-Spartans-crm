@@ -391,7 +391,16 @@ export default function Sidebar() {
   const superCoachNavItems = [
     { id: 'evaluations', label: 'Evaluation Review', icon: ShieldCheck },
     { id: 'locations', label: 'Multi-Location Hub', icon: MapPin },
-    { id: 'coaches', label: 'Coach Management', icon: UserCheck },
+    {
+      id: 'coaches',
+      label: 'Coach Management',
+      icon: UserCheck,
+      children: [
+        { id: 'coaches_directory', label: 'Coach Management', view: 'coaches', subTab: 'directory' },
+        { id: 'coach_attendance', label: 'Coach Attendance', view: 'coaches', subTab: 'coach_calendar' },
+        { id: 'coach_leave_requests', label: 'Coach Leave Requests', view: 'coaches', subTab: 'coach_leaves' },
+      ],
+    },
     { id: 'equipment', label: 'Equipment Management', icon: Package },
     { id: 'schedules', label: 'Class & Schedules', icon: Calendar },
     { id: 'attendance', label: 'Attendance & Progress', icon: CalendarCheck },
