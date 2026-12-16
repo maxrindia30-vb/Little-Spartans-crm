@@ -965,9 +965,106 @@ export default function CoachManagementModule({ onNavigateToEvaluations }) {
       </div>
 
       {/* ============================================================ */}
-      {/* 5. COACH DIRECTORY TABLE (SECTION 6)                         */}
+      {/* 5. COACH DIRECTORY CARDS (3-COLUMN DESKTOP GRID)             */}
       {/* ============================================================ */}
-      <div className="bg-white rounded-2xl border border-[#172B5015] shadow-2xs overflow-hidden">
+      {filteredCoaches.length === 0 ? (
+        <div className="bg-white rounded-2xl border border-[#172B5015] shadow-2xs py-12 text-center">
+          <div className="flex flex-col items-center justify-center">
+            <div className="w-12 h-12 rounded-2xl bg-[#FFF5ED] text-[#F4510B] border border-[#F4510B20] flex items-center justify-center mb-3">
+              <Users className="w-6 h-6 text-[#F4510B]" />
+            </div>
+            <h4 className="text-sm font-black text-[#172B50]">No Coaches Found</h4>
+            <p className="text-xs text-[#172B50]/60 max-w-sm mt-1">
+              No coach records match your current filter criteria or status tab selection.
+            </p>
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          {filteredCoaches.map((coach) => {
+            const initials = (coach.name || 'C')
+              .split(' ')
+              .map((n) => n[0])
+              .slice(0, 2)
+              .join('')
+              .toUpperCase();
+            return (
+              <div
+                key={coach.id}
+                className="bg-white rounded-2xl border border-[#172B5014] p-4 shadow-2xs hover:shadow-md hover:border-[#F4510B]/30 transition-all flex flex-col justify-between gap-3.5"
+              >
+                <div className="flex items-start justify-between gap-2.5">
+                  <div className="flex items-center gap-3 min-w-0">
+                    {coach.avatar || coach.photo ? (
+                      <img
+                        src={coach.avatar || coach.photo}
+                        alt={coach.name}
+                        className="w-11 h-11 rounded-full object-cover border border-[#172B5015] shrink-0"
+                      />
+                    ) : (
+                      <div className="w-11 h-11 rounded-full bg-[#FFF4E8] text-[#F4510B] font-black text-sm flex items-center justify-center shrink-0 border border-[#F4510B]/20">
+                        {initials}
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <h4 className="text-sm font-black text-[#172B50] truncate">{coach.name}</h4>
+                        {coach.isNew && (
+                          <span className="px-1.5 py-0.5 rounded-md bg-sky-50 text-sky-700 text-[9px] font-black uppercase">
+                            NEW
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-[#172B50]/65 truncate">{coach.email || '—'}</p>
+                      <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                        {renderStatusBadge(coach.effectiveStatus)}
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FFF4E8] text-[#172B50] text-[10px] font-bold">
+                          <Star className="w-3 h-3 text-amber-500 fill-amber-500" />
+                          {coach.rating || '4.8'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span className="px-2 py-0.5 rounded-lg bg-[#172B500A] text-[#172B50] text-[10px] font-bold">
+                      {coach.id}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleViewProfile && handleViewProfile(coach)}
+                      className="p-1.5 rounded-lg text-[#172B50]/60 hover:text-[#F4510B] hover:bg-[#FFF4E8] transition-colors cursor-pointer"
+                      title="View Coach Profile"
+                    >
+                      <MoreVertical className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="pt-2.5 border-t border-[#172B500D] grid grid-cols-2 gap-2 text-xs">
+                  <div>
+                    <span className="text-[10px] font-bold text-[#172B50]/55 block mb-0.5">Specialization</span>
+                    <span className="inline-block px-2 py-0.5 rounded-lg bg-[#FFF4E8] text-[#F4510B] text-[11px] font-bold truncate max-w-full">
+                      {coach.specialization || 'General'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-bold text-[#172B50]/55 block mb-0.5">Experience</span>
+                    <span className="text-xs font-extrabold text-[#172B50]">
+                      {coach.experience || '—'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* ============================================================ */}
+      {/* 5B. LEGACY TABLE (HIDDEN)                                    */}
+      {/* ============================================================ */}
+      <div className="hidden bg-white rounded-2xl border border-[#172B5015] shadow-2xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
