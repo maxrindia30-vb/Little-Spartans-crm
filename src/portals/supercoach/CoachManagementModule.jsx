@@ -1032,9 +1032,12 @@ export default function CoachManagementModule({ onNavigateToEvaluations }) {
                     </span>
                     <button
                       type="button"
-                      onClick={() => handleViewProfile && handleViewProfile(coach)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setActiveMenuCoachId(activeMenuCoachId === coach.id ? null : coach.id);
+                      }}
                       className="p-1.5 rounded-lg text-[#172B50]/60 hover:text-[#F4510B] hover:bg-[#FFF4E8] transition-colors cursor-pointer"
-                      title="View Coach Profile"
+                      title="Coach Actions"
                     >
                       <MoreVertical className="w-4 h-4" />
                     </button>
