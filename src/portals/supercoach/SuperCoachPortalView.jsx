@@ -737,7 +737,24 @@ export default function SuperCoachPortalView() {
       {/* 4. TAB 3: COACH MANAGEMENT                                    */}
       {/* ============================================================ */}
       {activeTab === 'coaches' && (
-        <CoachManagementModule onNavigateToEvaluations={() => setActiveTab('evaluations')} />
+        <>
+          {coachSubView === 'directory' && (
+            <CoachManagementModule onNavigateToEvaluations={() => setActiveTab('evaluations')} />
+          )}
+          {coachSubView === 'coach_calendar' && (
+            <CoachAttendanceCalendar
+              portalRole="super_coach"
+              allowedLocations={assignedLocations}
+              allowedCoaches={scopedCoaches}
+            />
+          )}
+          {coachSubView === 'coach_leaves' && (
+            <CoachLeaveRequestsManager
+              mode="super_coach"
+              allowedLocations={assignedLocations}
+            />
+          )}
+        </>
       )}
 
       {/* ============================================================ */}
