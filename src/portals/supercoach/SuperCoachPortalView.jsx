@@ -65,6 +65,7 @@ export default function SuperCoachPortalView() {
     data,
     currentView,
     setCurrentView,
+    activeSubTab,
     currentUser,
     reassignScheduleCoach,
     reportCoachIssue,
