@@ -872,6 +872,73 @@ export default function Sidebar() {
                 (item.id === 'compensation_class' && (currentView === 'compensation_class' || currentView === 'compensation')) ||
                 (item.id === 'profile' && (currentView === 'profile' || currentView === 'workspace'));
 
+              const hasChildren = Array.isArray(item.children) && item.children.length > 0;
+              const isMenuExpanded = hasChildren && (expandedMenus?.[item.id] ?? currentView === item.id);
+
+              if (hasChildren) {
+                return (
+                  <div key={item.id} className="space-y-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setExpandedMenus((prev) => ({ ...prev, [item.id]: !(prev?.[item.id] ?? currentView === item.id) }));
+                        if (currentView !== item.id) {
+                          handleNavItemClick(item.id);
+                        }
+                      }}
+                      className={`flex items-center justify-between transition-all duration-200 group cursor-pointer ${
+                        isFullView
+                          ? 'w-full px-3 py-2 rounded-xl text-[13.5px]'
+                          : 'w-11 h-11 justify-center mx-auto rounded-xl shrink-0'
+                      } ${
+                        isActive
+                          ? 'bg-[#F4510B] text-white font-semibold shadow-md shadow-[#F4510B]/35'
+                          : 'text-white/85 hover:text-white hover:bg-white/10'
+                      }`}
+                      title={!isFullView ? item.label : undefined}
+                    >
+                      <div className={`flex items-center ${isFullView ? 'gap-3 min-w-0' : 'justify-center'}`}>
+                        <div className="w-6 h-6 flex items-center justify-center shrink-0">
+                          <Icon className={`w-5 h-5 shrink-0 ${isActive ? 'text-white' : 'text-white/80 group-hover:text-white'}`} />
+                        </div>
+                        {isFullView && <span className="truncate">{item.label}</span>}
+                      </div>
+                      {isFullView && (
+                        isMenuExpanded ? <ChevronUp className="w-4 h-4 shrink-0" /> : <ChevronDown className="w-4 h-4 shrink-0" />
+                      )}
+                    </button>
+
+                    {isFullView && isMenuExpanded && (
+                      <div className="pl-4 space-y-1">
+                        {item.children.map((child) => {
+                          const isChildActive =
+                            currentView === child.view &&
+                            (activeSubTab === child.subTab || (!activeSubTab && child.subTab === 'directory'));
+                          return (
+                            <button
+                              key={child.id}
+                              type="button"
+                              onClick={() => {
+                                setCurrentView(child.view);
+                                if (setActiveSubTab) setActiveSubTab(child.subTab);
+                              }}
+                              className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-xl text-[13px] transition-all cursor-pointer ${
+                                isChildActive
+                                  ? 'bg-[#F4510B] text-white font-semibold shadow-sm'
+                                  : 'text-white/75 hover:text-white hover:bg-white/10'
+                              }`}
+                            >
+                              <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${isChildActive ? 'bg-white' : 'bg-white/50'}`} />
+                              <span className="truncate">{child.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              }
+
               return (
                 <button
                   key={item.id}
