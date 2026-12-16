@@ -58,7 +58,7 @@ import ClassSchedulesPage from '../admin/programs/ClassSchedulesPage';
 import SuperCoachReportsModule from './SuperCoachReportsModule';
 import CoachManagementModule from './CoachManagementModule';
 import SuperCoachDashboardView from './SuperCoachDashboardView';
-import CoachAttendanceCalendar from './CoachAttendanceCalendar';
+import CoachAttendanceCalendar from '../common/CoachAttendanceCalendar';
 
 export default function SuperCoachPortalView() {
   const {
