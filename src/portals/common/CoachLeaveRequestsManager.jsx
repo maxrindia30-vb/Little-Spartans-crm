@@ -50,6 +50,8 @@ export default function CoachLeaveRequestsManager({
   allowedLocations,
   onLeaveUpdated,
 }) {
+  const [scPage, setScPage] = useState(1);
+  const [scMenuRequestId, setScMenuRequestId] = useState(null);
   const {
     data,
     applyCoachLeave,
@@ -575,7 +577,149 @@ export default function CoachLeaveRequestsManager({
         </div>
       </div>
 
-      {/* 4. Leave Requests Table with Step Journey */}
+      {/* 4. Leave Requests Table */}
+      {isSuperCoach ? (() => {
+        const scPageSize = 5;
+        const scTotal = filteredRequests.length;
+        const scTotalPages = Math.max(1, Math.ceil(scTotal / scPageSize));
+        const safePage = Math.min(scPage, scTotalPages);
+        const startIdx = (safePage - 1) * scPageSize;
+        const pagedRequests = filteredRequests.slice(startIdx, startIdx + scPageSize);
+        return (
+          <div className="bg-white rounded-2xl border border-[#172B5018] shadow-xs overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="bg-[#F8F9FA] border-b border-[#172B5015] text-[10.5px] font-black uppercase tracking-wider text-[#172B50]/65">
+                    <th className="py-3.5 px-4">#</th>
+                    <th className="py-3.5 px-4">Coach</th>
+                    <th className="py-3.5 px-4">Leave Type</th>
+                    <th className="py-3.5 px-4">Duration</th>
+                    <th className="py-3.5 px-4">Submitted On</th>
+                    <th className="py-3.5 px-4">Status</th>
+                    <th className="py-3.5 px-4 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#172B500C]">
+                  {pagedRequests.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="py-12 text-center text-xs text-[#172B50]/60">
+                        No leave requests found.
+                      </td>
+                    </tr>
+                  ) : (
+                    pagedRequests.map((req, idx) => {
+                      const leaveLabel = req.leaveType === 'Sick Leave' ? 'Sick Leave' : 'Personal Leave';
+                      const isSick = leaveLabel === 'Sick Leave';
+                      const submittedDateOnly = (req.submittedAt || req.createdAt || req.startDate || '').toString().split('T')[0];
+                      return (
+                        <tr key={req.id} className="hover:bg-[#FFF9F2] transition-colors">
+                          <td className="py-3.5 px-4 font-bold text-[#172B50]/70">{startIdx + idx + 1}</td>
+                          <td className="py-3.5 px-4">
+                            <div className="flex items-center gap-2.5">
+                              <div className="w-8 h-8 rounded-full bg-[#FFF4E8] text-[#F4510B] font-black text-xs flex items-center justify-center shrink-0">
+                                {(req.coachName || 'C').charAt(0).toUpperCase()}
+                              </div>
+                              <div>
+                                <div className="font-bold text-[#172B50]">{req.coachName || 'Coach'}</div>
+                                <div className="text-[10.5px] text-[#172B50]/55 font-mono">{req.coachId || req.id}</div>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                              isSick ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-purple-50 text-purple-700 border border-purple-200'
+                            }`}>
+                              {leaveLabel}
+                            </span>
+                          </td>
+                          <td className="py-3.5 px-4 font-bold text-[#172B50]">
+                            {req.durationDays || req.days || 1} {(req.durationDays || req.days || 1) === 1 ? 'Day' : 'Days'}
+                          </td>
+                          <td className="py-3.5 px-4 text-[#172B50]/75">{submittedDateOnly || '—'}</td>
+                          <td className="py-3.5 px-4">
+                            <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                              req.status === 'Approved'
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                : req.status === 'Rejected'
+                                ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                                : 'bg-amber-50 text-amber-700 border border-amber-200'
+                            }`}>
+                              {req.status || 'Pending'}
+                            </span>
+                          </td>
+                          <td className="py-3.5 px-4 text-right relative">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setScMenuRequestId(scMenuRequestId === req.id ? null : req.id);
+                              }}
+                              className="p-1.5 rounded-lg hover:bg-[#172B500D] text-[#172B50]/70 cursor-pointer"
+                            >
+                              <MoreVertical className="w-4 h-4" />
+                            </button>
+                            {scMenuRequestId === req.id && (
+                              <div className="absolute right-4 top-11 z-30 bg-white rounded-xl shadow-lg border border-[#172B5018] py-1 min-w-[130px]">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setScMenuRequestId(null);
+                                    setSelectedRequest(req);
+                                  }}
+                                  className="w-full px-3 py-1.5 text-left text-xs font-bold text-[#172B50] hover:bg-[#FFF4E8] hover:text-[#F4510B] flex items-center gap-2 cursor-pointer"
+                                >
+                                  <Eye className="w-3.5 h-3.5" />
+                                  <span>View Details</span>
+                                </button>
+                              </div>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+            <div className="px-4 py-3 border-t border-[#172B5010] flex items-center justify-between text-xs text-[#172B50]/70">
+              <span>
+                Showing {scTotal === 0 ? 0 : startIdx + 1} – {Math.min(startIdx + scPageSize, scTotal)} of {scTotal} requests
+              </span>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  disabled={safePage <= 1}
+                  onClick={() => setScPage((p) => Math.max(1, p - 1))}
+                  className="px-2.5 py-1 rounded-lg border border-[#172B5018] disabled:opacity-40 cursor-pointer"
+                >
+                  &lt;
+                </button>
+                {Array.from({ length: scTotalPages }, (_, i) => i + 1).map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => setScPage(p)}
+                    className={`w-7 h-7 rounded-lg font-bold text-xs cursor-pointer ${
+                      p === safePage ? 'bg-[#F4510B] text-white' : 'hover:bg-[#FFF4E8] text-[#172B50]'
+                    }`}
+                  >
+                    {p}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  disabled={safePage >= scTotalPages}
+                  onClick={() => setScPage((p) => Math.min(scTotalPages, p + 1))}
+                  className="px-2.5 py-1 rounded-lg border border-[#172B5018] disabled:opacity-40 cursor-pointer"
+                >
+                  &gt;
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })() : (
       <div className="bg-white rounded-2xl border border-[#172B5018] shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
@@ -866,6 +1010,7 @@ export default function CoachLeaveRequestsManager({
           </table>
         </div>
       </div>
+      )}
 
       {/* ========================================================= */}
       {/* MODAL 1: Apply for Leave (Coach Submission Form)          */}
