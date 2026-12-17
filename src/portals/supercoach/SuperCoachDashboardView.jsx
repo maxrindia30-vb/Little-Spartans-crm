@@ -191,11 +191,11 @@ export default function SuperCoachDashboardView({
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 items-stretch">
         
         {/* Card A: My Classes (Conducting vs Supervised) */}
-        <div className="bg-[#FFF9F5] rounded-[22px] p-4 border border-[#F4510B18] shadow-2xs flex flex-col justify-between h-[300px]">
+        <div className="bg-[#FFF4E8] rounded-[22px] p-4 border border-[#F4510B30] shadow-xs flex flex-col justify-between h-[300px]">
           <div>
-            <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#172B500C]">
+            <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#F4510B18]">
               <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-[#FFF5ED] text-[#F4510B] flex items-center justify-center shrink-0 shadow-2xs">
+                <div className="w-7 h-7 rounded-lg bg-[#F4510B]/15 text-[#F4510B] border border-[#F4510B25] flex items-center justify-center shrink-0 shadow-2xs">
                   <CalendarDays className="w-3.5 h-3.5 text-[#F4510B]" />
                 </div>
                 <h3 className="text-sm font-black text-[#172B50] tracking-tight">
@@ -358,10 +358,10 @@ export default function SuperCoachDashboardView({
         </div>
 
         {/* Card C: Class Schedule */}
-        <div className="bg-[#F4FDF7] rounded-[22px] p-4 border border-[#16A34A18] shadow-2xs flex flex-col justify-between h-[300px]">
+        <div className="bg-[#ECFDF3] rounded-[22px] p-4 border border-[#16A34A30] shadow-xs flex flex-col justify-between h-[300px]">
           <div>
-            <div className="flex items-center gap-2 pb-2.5 border-b border-[#172B500C]">
-              <div className="w-7 h-7 rounded-lg bg-white text-[#16A34A] flex items-center justify-center shrink-0 shadow-2xs">
+            <div className="flex items-center gap-2 pb-2.5 border-b border-[#16A34A18]">
+              <div className="w-7 h-7 rounded-lg bg-[#16A34A]/15 text-[#16A34A] border border-[#16A34A25] flex items-center justify-center shrink-0 shadow-2xs">
                 <Calendar className="w-3.5 h-3.5 text-[#16A34A]" />
               </div>
               <h3 className="text-sm font-black text-[#172B50] tracking-tight">

@@ -615,7 +615,7 @@ export default function SuperCoachPortalView() {
               </div>
             </div>
 
-            <div className="bg-[#FFF9F5] border border-[#F4510B20] rounded-2xl px-3.5 sm:px-4 py-2.5 flex items-center gap-3 shadow-2xs">
+            <div className="bg-[#FFF4E8] border border-[#F4510B30] rounded-2xl px-3.5 sm:px-4 py-2.5 flex items-center gap-3 shadow-xs">
               <div className="w-8 h-8 rounded-xl bg-[#F4510B15] text-[#F4510B] flex items-center justify-center shrink-0">
                 <GraduationCap className="w-4 h-4 text-[#F4510B]" />
               </div>
