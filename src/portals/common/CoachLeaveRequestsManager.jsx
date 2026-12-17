@@ -383,14 +383,14 @@ export default function CoachLeaveRequestsManager({
             {mode === 'coach'
               ? 'My Leave Applications & Approval Status'
               : isSuperCoach
-              ? 'Coach Leave Management & Review Desk'
+              ? 'Coach Leave Requests'
               : 'Admin Leave Final Approval & Governance'}
           </h2>
           <p className="text-xs sm:text-[13px] text-[#172B50]/70 mt-0.5">
             {mode === 'coach'
               ? 'Submit planned leave requests. Requests are reviewed first by your Super Coach and then given final approval by Admin.'
               : isSuperCoach
-              ? 'Review coach absence applications. Recommend approval to forward requests to Admin, return for correction, or reject.'
+              ? 'Review and manage coach leave applications.'
               : 'Govern forwarded coach leave requests. Admin holds final signoff authority to approve or reject leave across academy centers.'}
           </p>
         </div>
