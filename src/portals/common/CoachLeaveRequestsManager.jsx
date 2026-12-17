@@ -1440,7 +1440,7 @@ export default function CoachLeaveRequestsManager({
               >
                 <Check className="w-4 h-4 text-emerald-600 mx-auto mb-1 stroke-[2.5]" />
                 <span className="block text-[11px]">Approve Leave</span>
-                <span className="text-[9.5px] opacity-75">Forward to Admin</span>
+                <span className="text-[9.5px] opacity-75">Final approval by Super Coach</span>
               </button>
 
               <button
@@ -1485,7 +1485,7 @@ export default function CoachLeaveRequestsManager({
             <div>
               <label className="text-xs font-bold text-[#172B50] block mb-1">
                 {superCoachActionType === 'RECOMMEND'
-                  ? 'Review Comments & Replacement Coach Notes (Optional)'
+                  ? 'Approval Comments (Optional)'
                   : superCoachActionType === 'RETURN'
                   ? 'Correction Instructions for Coach (Mandatory) *'
                   : 'Reason for Rejection (Mandatory) *'}
@@ -1497,7 +1497,7 @@ export default function CoachLeaveRequestsManager({
                 onChange={(e) => setSuperCoachNotes(e.target.value)}
                 placeholder={
                   superCoachActionType === 'RECOMMEND'
-                    ? 'e.g. Replacement coach assigned. Recommended for Admin final approval...'
+                    ? 'e.g. Replacement coach coverage verified. Leave approved.'
                     : superCoachActionType === 'RETURN'
                     ? 'e.g. Please adjust end date to return before Sunday finals, or upload proof...'
                     : 'e.g. No substitute coach coverage available during high-demand tournament weekend...'
@@ -1525,7 +1525,7 @@ export default function CoachLeaveRequestsManager({
                 }`}
               >
                 {superCoachActionType === 'RECOMMEND'
-                  ? 'Confirm & Forward to Admin'
+                  ? 'Confirm Approval'
                   : superCoachActionType === 'RETURN'
                   ? 'Send Back for Correction'
                   : 'Confirm Rejection'}

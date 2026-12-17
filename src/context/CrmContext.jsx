@@ -3327,7 +3327,9 @@ export function CrmProvider({ children }) {
     if (isSuperCoachAction) {
       superCoachReview = {
         decision:
-          canonicalStatus === LEAVE_STATUSES.PENDING_ADMIN
+          canonicalStatus === LEAVE_STATUSES.APPROVED
+            ? 'Approved'
+            : canonicalStatus === LEAVE_STATUSES.PENDING_ADMIN
             ? 'Recommended Approval'
             : canonicalStatus === LEAVE_STATUSES.RETURNED
             ? 'Returned for Correction'
