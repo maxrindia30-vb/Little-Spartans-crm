@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Calendar,
   CalendarCheck,
@@ -52,7 +53,23 @@ export default function CoachLeaveRequestsManager({
   onLeaveUpdated,
 }) {
   const [scPage, setScPage] = useState(1);
-  const [scMenuRequestId, setScMenuRequestId] = useState(null);
+  const [scMenuState, setScMenuState] = useState(null); // { request, top, left }
+
+  useEffect(() => {
+    if (!scMenuState) return;
+    const handleOutside = () => setScMenuState(null);
+    const handleEsc = (e) => {
+      if (e.key === 'Escape') setScMenuState(null);
+    };
+    window.addEventListener('mousedown', handleOutside);
+    window.addEventListener('keydown', handleEsc);
+    window.addEventListener('scroll', handleOutside, true);
+    return () => {
+      window.removeEventListener('mousedown', handleOutside);
+      window.removeEventListener('keydown', handleEsc);
+      window.removeEventListener('scroll', handleOutside, true);
+    };
+  }, [scMenuState]);
   const {
     data,
     applyCoachLeave,
@@ -794,51 +811,73 @@ export default function CoachLeaveRequestsManager({
                           <td className="py-3.5 px-4 text-right relative">
                             <button
                               type="button"
+                              onMouseDown={(e) => e.stopPropagation()}
                               onClick={(e) => {
                                 e.stopPropagation();
-                                setScMenuRequestId(scMenuRequestId === req.id ? null : req.id);
+                                if (scMenuState?.request?.id === req.id) {
+                                  setScMenuState(null);
+                                  return;
+                                }
+                                const rect = e.currentTarget.getBoundingClientRect();
+                                const menuWidth = 160;
+                                const menuHeight = 116;
+                                const openUpward = window.innerHeight - rect.bottom < menuHeight + 12;
+                                const top = openUpward
+                                  ? Math.max(8, rect.top - menuHeight - 6)
+                                  : Math.min(window.innerHeight - menuHeight - 8, rect.bottom + 6);
+                                const left = Math.max(8, Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8));
+                                setScMenuState({ request: req, top, left });
                               }}
                               className="p-1.5 rounded-lg hover:bg-[#172B500D] text-[#172B50]/70 cursor-pointer"
                             >
                               <MoreVertical className="w-4 h-4" />
                             </button>
-                            {scMenuRequestId === req.id && (
-                              <div className="absolute right-4 top-11 z-30 bg-white rounded-xl shadow-lg border border-[#172B5018] py-1 min-w-[150px]">
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setScMenuRequestId(null);
-                                    setSelectedRequest(req);
-                                  }}
-                                  className="w-full px-3 py-1.5 text-left text-xs font-bold text-[#172B50] hover:bg-[#FFF4E8] hover:text-[#F4510B] flex items-center gap-2 cursor-pointer"
+                            {scMenuState?.request?.id === req.id &&
+                              createPortal(
+                                <div
+                                  onMouseDown={(e) => e.stopPropagation()}
+                                  style={{ top: scMenuState.top, left: scMenuState.left }}
+                                  className="fixed z-[9999] bg-white rounded-xl shadow-lg border border-[#172B5018] py-1 w-[160px]"
                                 >
-                                  <Eye className="w-3.5 h-3.5" />
-                                  <span>View Details</span>
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setScMenuRequestId(null);
-                                    openSuperCoachAction(req, 'RECOMMEND');
-                                  }}
-                                  className="w-full px-3 py-1.5 text-left text-xs font-bold text-emerald-700 hover:bg-emerald-50 flex items-center gap-2 cursor-pointer"
-                                >
-                                  <Check className="w-3.5 h-3.5" />
-                                  <span>Approve</span>
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setScMenuRequestId(null);
-                                    openSuperCoachAction(req, 'REJECT');
-                                  }}
-                                  className="w-full px-3 py-1.5 text-left text-xs font-bold text-rose-700 hover:bg-rose-50 flex items-center gap-2 cursor-pointer"
-                                >
-                                  <X className="w-3.5 h-3.5" />
-                                  <span>Reject</span>
-                                </button>
-                              </div>
-                            )}
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const target = scMenuState.request;
+                                      setScMenuState(null);
+                                      setSelectedRequest(target);
+                                    }}
+                                    className="w-full px-3 py-1.5 text-left text-xs font-bold text-[#172B50] hover:bg-[#FFF4E8] hover:text-[#F4510B] flex items-center gap-2 cursor-pointer"
+                                  >
+                                    <Eye className="w-3.5 h-3.5" />
+                                    <span>View Details</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const target = scMenuState.request;
+                                      setScMenuState(null);
+                                      openSuperCoachAction(target, 'RECOMMEND');
+                                    }}
+                                    className="w-full px-3 py-1.5 text-left text-xs font-bold text-emerald-700 hover:bg-emerald-50 flex items-center gap-2 cursor-pointer"
+                                  >
+                                    <Check className="w-3.5 h-3.5" />
+                                    <span>Approve</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const target = scMenuState.request;
+                                      setScMenuState(null);
+                                      openSuperCoachAction(target, 'REJECT');
+                                    }}
+                                    className="w-full px-3 py-1.5 text-left text-xs font-bold text-rose-700 hover:bg-rose-50 flex items-center gap-2 cursor-pointer"
+                                  >
+                                    <X className="w-3.5 h-3.5" />
+                                    <span>Reject</span>
+                                  </button>
+                                </div>,
+                                document.body
+                              )}
                           </td>
                         </tr>
                       );
