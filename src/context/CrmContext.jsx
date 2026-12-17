@@ -3101,10 +3101,33 @@ export function CrmProvider({ children }) {
     const today = new Date().toISOString().split('T')[0];
     const nowIso = new Date().toISOString();
 
+    const activeSuperCoach = (data.superCoaches || []).find((sc) => {
+      const isActive = !sc.status || String(sc.status).toLowerCase() === 'active';
+      if (!isActive) return false;
+      const locs = Array.isArray(sc.assignedLocations)
+        ? sc.assignedLocations
+        : Array.isArray(sc.locations)
+        ? sc.locations
+        : sc.center
+        ? [sc.center]
+        : [];
+      if (locs.length === 0) return true;
+      return locs.some(
+        (l) =>
+          String(l).trim().toLowerCase() === String(location).trim().toLowerCase() ||
+          String(l).trim().toLowerCase() === 'all locations'
+      );
+    });
+
+    const initialStatus = activeSuperCoach
+      ? LEAVE_STATUSES.PENDING_SUPER_COACH
+      : LEAVE_STATUSES.PENDING_ADMIN;
+    const assignedReviewerRole = activeSuperCoach ? 'super_coach' : 'admin';
+
     const initialHistory = [
       {
         action: 'Leave Request Submitted',
-        status: LEAVE_STATUSES.PENDING_SUPER_COACH,
+        status: initialStatus,
         by: coachName,
         reviewerId: coachId,
         role: 'coach',
@@ -3126,7 +3149,10 @@ export function CrmProvider({ children }) {
       reason,
       attachmentUrl,
       attachmentName,
-      status: LEAVE_STATUSES.PENDING_SUPER_COACH,
+      status: initialStatus,
+      assignedReviewerRole,
+      assignedSuperCoachId: activeSuperCoach?.id || null,
+      assignedSuperCoachName: activeSuperCoach?.name || null,
       appliedOn: today,
       submittedAt: nowIso,
       superCoachReview: null,
@@ -3208,6 +3234,20 @@ export function CrmProvider({ children }) {
       return { success: false, error: 'Request not found' };
     }
 
+    // Prevent duplicate or conflicting action if already finalized
+    if (
+      targetReq.status === LEAVE_STATUSES.APPROVED ||
+      targetReq.status === 'Approved' ||
+      targetReq.status === LEAVE_STATUSES.REJECTED ||
+      targetReq.status === 'Rejected' ||
+      targetReq.status === LEAVE_STATUSES.SUPER_COACH_REJECTED ||
+      targetReq.status === 'Rejected by Super Coach' ||
+      targetReq.status === 'Super Coach Rejected'
+    ) {
+      addToast(`Leave request ${requestId} is already finalized ("${targetReq.status}").`, 'warning');
+      return { success: false, error: 'Already finalized' };
+    }
+
     // Prevent duplicate action if already in target status
     if (targetReq.status === status) {
       addToast(`Leave request ${requestId} is already in status "${status}".`, 'info');
@@ -3215,13 +3255,13 @@ export function CrmProvider({ children }) {
     }
 
     const isSuperCoachAction =
-      status === LEAVE_STATUSES.PENDING_ADMIN ||
-      status === 'Pending Admin Final Approval' ||
-      status === 'Super Coach Approved' ||
-      status === LEAVE_STATUSES.RETURNED ||
-      status === 'Returned for Correction' ||
-      status === LEAVE_STATUSES.SUPER_COACH_REJECTED ||
-      status === 'Rejected by Super Coach';
+      reviewedRole === 'super_coach' ||
+      (reviewedRole !== 'admin' &&
+        (status === LEAVE_STATUSES.RETURNED ||
+          status === 'Returned for Correction' ||
+          status === LEAVE_STATUSES.SUPER_COACH_REJECTED ||
+          status === 'Rejected by Super Coach' ||
+          currentPortal === 'super_coach'));
 
     const nowIso = new Date().toISOString();
     const effectiveReviewerId =
@@ -3249,21 +3289,24 @@ export function CrmProvider({ children }) {
 
     const finalNotes = (reviewNotes || defaultNotes).trim();
 
-    // Standardize canonical status
+    // Standardize canonical status: Super Coach or Admin approval/rejection is final immediately
     let canonicalStatus = status;
-    if (status === 'Super Coach Approved') canonicalStatus = LEAVE_STATUSES.PENDING_ADMIN;
-    if (status === 'Super Coach Rejected') canonicalStatus = LEAVE_STATUSES.SUPER_COACH_REJECTED;
+    if (status === 'Super Coach Approved' || status === 'Approved') {
+      canonicalStatus = LEAVE_STATUSES.APPROVED;
+    } else if (status === 'Super Coach Rejected' || status === 'Rejected by Super Coach' || status === 'Rejected') {
+      canonicalStatus = LEAVE_STATUSES.REJECTED;
+    }
 
     const actionTitle =
-      canonicalStatus === LEAVE_STATUSES.PENDING_ADMIN
-        ? 'Recommended Approval'
-        : canonicalStatus === LEAVE_STATUSES.RETURNED
+      canonicalStatus === LEAVE_STATUSES.RETURNED
         ? 'Returned for Correction'
-        : canonicalStatus === LEAVE_STATUSES.SUPER_COACH_REJECTED
-        ? 'Rejected by Super Coach'
         : canonicalStatus === LEAVE_STATUSES.APPROVED
-        ? 'Final Approved by Admin'
-        : 'Final Rejected by Admin';
+        ? isSuperCoachAction
+          ? 'Approved by Super Coach'
+          : 'Approved by Admin'
+        : isSuperCoachAction
+        ? 'Rejected by Super Coach'
+        : 'Rejected by Admin';
 
     const historyEntry = {
       action: actionTitle,

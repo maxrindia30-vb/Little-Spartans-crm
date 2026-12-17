@@ -235,8 +235,8 @@ export default function CoachLeaveRequestsManager({
     let defaultNote;
 
     if (superCoachActionType === 'RECOMMEND') {
-      targetStatus = LEAVE_STATUSES.PENDING_ADMIN;
-      defaultNote = 'Recommended approval by Super Coach. Replacement coach coverage verified.';
+      targetStatus = LEAVE_STATUSES.APPROVED;
+      defaultNote = 'Approved by Super Coach. Replacement coach coverage verified.';
     } else if (superCoachActionType === 'RETURN') {
       targetStatus = LEAVE_STATUSES.RETURNED;
       if (!superCoachNotes.trim()) {
@@ -245,7 +245,7 @@ export default function CoachLeaveRequestsManager({
       }
       defaultNote = 'Returned to coach for correction.';
     } else {
-      targetStatus = LEAVE_STATUSES.SUPER_COACH_REJECTED;
+      targetStatus = LEAVE_STATUSES.REJECTED;
       if (!superCoachNotes.trim()) {
         addToast('Please specify the reason for rejecting this leave request.', 'error');
         return;

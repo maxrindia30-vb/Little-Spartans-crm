@@ -101,12 +101,17 @@ superCoachRouter.patch('/leave-requests/:id', async (req, res, next) => {
     const result = await query(
       `UPDATE coach_leave_requests
        SET status = $1, reviewed_by_user_id = $2, reviewed_at = NOW()
-       WHERE id = $3
+       WHERE id = $3 AND status NOT IN ('Approved', 'Rejected')
        RETURNING *`,
       [parsed.data.status, req.user!.id, req.params.id]
     );
 
     if (!result.rows[0]) {
+      const existing = await query('SELECT id, status FROM coach_leave_requests WHERE id = $1', [req.params.id]);
+      if (existing.rows[0]) {
+        res.status(409).json({ error: `Leave request has already been ${existing.rows[0].status}` });
+        return;
+      }
       res.status(404).json({ error: 'Leave request not found' });
       return;
     }
