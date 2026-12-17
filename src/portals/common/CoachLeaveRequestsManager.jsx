@@ -803,7 +803,7 @@ export default function CoachLeaveRequestsManager({
                               <MoreVertical className="w-4 h-4" />
                             </button>
                             {scMenuRequestId === req.id && (
-                              <div className="absolute right-4 top-11 z-30 bg-white rounded-xl shadow-lg border border-[#172B5018] py-1 min-w-[130px]">
+                              <div className="absolute right-4 top-11 z-30 bg-white rounded-xl shadow-lg border border-[#172B5018] py-1 min-w-[150px]">
                                 <button
                                   type="button"
                                   onClick={() => {
@@ -814,6 +814,28 @@ export default function CoachLeaveRequestsManager({
                                 >
                                   <Eye className="w-3.5 h-3.5" />
                                   <span>View Details</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setScMenuRequestId(null);
+                                    openSuperCoachAction(req, 'RECOMMEND');
+                                  }}
+                                  className="w-full px-3 py-1.5 text-left text-xs font-bold text-emerald-700 hover:bg-emerald-50 flex items-center gap-2 cursor-pointer"
+                                >
+                                  <Check className="w-3.5 h-3.5" />
+                                  <span>Approve</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setScMenuRequestId(null);
+                                    openSuperCoachAction(req, 'REJECT');
+                                  }}
+                                  className="w-full px-3 py-1.5 text-left text-xs font-bold text-rose-700 hover:bg-rose-50 flex items-center gap-2 cursor-pointer"
+                                >
+                                  <X className="w-3.5 h-3.5" />
+                                  <span>Reject</span>
                                 </button>
                               </div>
                             )}
