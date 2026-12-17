@@ -743,7 +743,7 @@ export default function CoachPortalView() {
       
       {/* 1. COACH DASHBOARD */}
       {currentView === 'dashboard' && (
-        <div className="space-y-4 sm:space-y-5 animate-slide-up pb-6">
+        <div className="space-y-3 sm:space-y-3.5 animate-slide-up pb-4 overflow-x-hidden">
           
           {/* ============================================================ */}
           {/* TOP HEADER: Good Morning, Coach! & Action Icons             */}
@@ -921,7 +921,7 @@ export default function CoachPortalView() {
             {/* ------------------------------------------------------------ */}
             {/* 1. TIME TRACKER CARD                                         */}
             {/* ------------------------------------------------------------ */}
-            <div className="w-full bg-white rounded-[20px] sm:rounded-[24px] p-3.5 sm:p-4 border border-[#172B5014] shadow-[0_4px_20px_rgba(23,43,80,0.03)] flex flex-col justify-between h-full">
+            <div className="w-full min-w-0 bg-white rounded-[20px] sm:rounded-[24px] p-3.5 sm:p-4 border border-[#172B5014] shadow-[0_4px_20px_rgba(23,43,80,0.03)] flex flex-col justify-between h-full">
               
               {/* Header */}
               <div>
@@ -1054,7 +1054,7 @@ export default function CoachPortalView() {
             {/* ------------------------------------------------------------ */}
             {/* 2. TODAY'S TRAINING SCHEDULE CARD                            */}
             {/* ------------------------------------------------------------ */}
-            <div className="w-full bg-white rounded-[20px] sm:rounded-[24px] p-3.5 sm:p-4 border border-[#172B5014] shadow-[0_4px_20px_rgba(23,43,80,0.03)] flex flex-col justify-between h-full">
+            <div className="w-full min-w-0 bg-white rounded-[20px] sm:rounded-[24px] p-3.5 sm:p-4 border border-[#172B5014] shadow-[0_4px_20px_rgba(23,43,80,0.03)] flex flex-col justify-between h-full">
               
               {/* Header */}
               <div className="flex items-center justify-between pb-2 border-b border-[#172B500C]">
@@ -1134,7 +1134,7 @@ export default function CoachPortalView() {
             {/* ------------------------------------------------------------ */}
             {/* 3. COACHING PERFORMANCE CARD                                 */}
             {/* ------------------------------------------------------------ */}
-            <div className="w-full bg-white rounded-[20px] sm:rounded-[24px] p-3.5 sm:p-4 border border-[#172B5014] shadow-[0_4px_20px_rgba(23,43,80,0.03)] flex flex-col justify-between h-full">
+            <div className="w-full min-w-0 bg-white rounded-[20px] sm:rounded-[24px] p-3.5 sm:p-4 border border-[#172B5014] shadow-[0_4px_20px_rgba(23,43,80,0.03)] flex flex-col justify-between h-full">
               
               {/* Header */}
               <div className="flex items-center justify-between pb-1.5 border-b border-[#172B500C]">
