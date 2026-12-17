@@ -31,9 +31,13 @@ import {
 import Modal from '../../components/common/Modal';
 
 export default function CoachStudentAttendanceModule({ coachProfile }) {
-  const { data, saveBatchAttendance, addToast } = useCrm();
+  const { data, saveBatchAttendance, updateDemo, addToast } = useCrm();
   const [screenMode, setScreenMode] = useState('overview'); // 'overview' | 'details' | 'mark'
   const [detailTab, setDetailTab] = useState('Present'); // 'Present' | 'Absent'
+  const [kidsTab, setKidsTab] = useState('classes'); // 'classes' | 'demos'
+  const [selectedDemo, setSelectedDemo] = useState(null);
+  const [selectedDemoAttendance, setSelectedDemoAttendance] = useState('Present');
+  const [batchSearchTerm, setBatchSearchTerm] = useState('');
 
   const effectiveCoachProfile = useMemo(() => {
     if (coachProfile && coachProfile.id) return coachProfile;
@@ -466,9 +470,19 @@ export default function CoachStudentAttendanceModule({ coachProfile }) {
   return (
     <div className="space-y-4 sm:space-y-5 animate-in fade-in duration-200">
       {screenMode === 'overview' && (
-        <div className="space-y-5">
-          {/* Date Selector */}
-          <div className="flex flex-wrap items-center justify-between gap-3 bg-white rounded-2xl border border-[#172B5018] p-3.5 shadow-2xs">
+        <div className="space-y-4">
+          {/* Header */}
+          <div>
+            <h2 className="text-xl sm:text-2xl font-black text-[#172B50] tracking-tight">
+              Kids Attendance
+            </h2>
+            <p className="text-xs sm:text-[13px] text-[#172B50]/65 mt-0.5">
+              Mark and manage attendance for classes and demo sessions for children in your assigned batches.
+            </p>
+          </div>
+
+          {/* Date Selector with Prev / Next & Week View */}
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-white rounded-2xl border border-[#172B5018] p-3 shadow-2xs">
             <div className="flex items-center gap-2">
               <Calendar className="w-4 h-4 text-[#F4510B]" />
               <input
@@ -477,14 +491,396 @@ export default function CoachStudentAttendanceModule({ coachProfile }) {
                 onChange={(e) => setSessionDate(e.target.value)}
                 className="text-xs font-bold text-[#172B50] bg-transparent outline-none cursor-pointer"
               />
+              <button
+                type="button"
+                onClick={() => {
+                  const d = new Date(`${sessionDate}T00:00:00`);
+                  d.setDate(d.getDate() - 1);
+                  setSessionDate(d.toISOString().split('T')[0]);
+                }}
+                className="w-7 h-7 rounded-full border border-[#172B5018] flex items-center justify-center text-[#172B50]/70 hover:bg-[#FFF4E8] hover:text-[#F4510B] cursor-pointer"
+                title="Previous Day"
+              >
+                &lt;
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const d = new Date(`${sessionDate}T00:00:00`);
+                  d.setDate(d.getDate() + 1);
+                  setSessionDate(d.toISOString().split('T')[0]);
+                }}
+                className="w-7 h-7 rounded-full border border-[#172B5018] flex items-center justify-center text-[#172B50]/70 hover:bg-[#FFF4E8] hover:text-[#F4510B] cursor-pointer"
+                title="Next Day"
+              >
+                &gt;
+              </button>
             </div>
-            <span className="text-xs font-semibold text-[#172B50]/60">
-              {assignedBatches.length} Assigned {assignedBatches.length === 1 ? 'Class' : 'Classes'}
-            </span>
+            <button
+              type="button"
+              onClick={() => setIsHistoryModalOpen(true)}
+              className="px-3 py-1.5 rounded-xl border border-[#172B5018] text-xs font-bold text-[#172B50] hover:bg-[#FFF4E8] hover:text-[#F4510B] flex items-center gap-1.5 cursor-pointer"
+            >
+              <Calendar className="w-3.5 h-3.5" />
+              <span>Week View</span>
+            </button>
           </div>
 
-          {/* Two KPI Cards Only: Present & Absent (Dynamic by Location, Program, Batch, Date) */}
+          {/* Four KPI Cards: Total Kids, Present, Absent, Attendance % */}
           {(() => {
+            const assignedIds = new Set(assignedBatches.map((b) => b.id).filter(Boolean));
+            const assignedNames = new Set(assignedBatches.map((b) => (b.name || '').toLowerCase()).filter(Boolean));
+            const filteredKpiRecords = (data.attendanceRecords || []).filter((r) => {
+              if (r.date !== sessionDate) return false;
+              const inAssigned =
+                (r.batchId && assignedIds.has(r.batchId)) ||
+                (r.batch && assignedNames.has(r.batch.toLowerCase()));
+              if (assignedBatches.length > 0 && !inAssigned) return false;
+              return true;
+            });
+            const presentCount = filteredKpiRecords.filter((r) => r.status === 'Present').length;
+            const absentCount = filteredKpiRecords.filter((r) => r.status === 'Absent').length;
+            const totalKidsCount = presentCount + absentCount;
+            const attendancePct = totalKidsCount > 0 ? Math.round((presentCount / totalKidsCount) * 100) : 0;
+
+            return (
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="bg-[#F5F3FF] border border-[#DDD6FE] rounded-2xl p-3.5 flex items-center gap-3 shadow-2xs">
+                  <div className="w-10 h-10 rounded-full bg-white border border-[#DDD6FE] flex items-center justify-center shrink-0">
+                    <Users className="w-5 h-5 text-[#F4510B]" />
+                  </div>
+                  <div>
+                    <p className="text-xl font-black text-[#172B50] leading-none">{totalKidsCount}</p>
+                    <p className="text-[11px] font-bold text-[#172B50]/65 mt-1">Total Kids</p>
+                  </div>
+                </div>
+                <div className="bg-[#ECFDF3] border border-[#BBF7D0] rounded-2xl p-3.5 flex items-center gap-3 shadow-2xs">
+                  <div className="w-10 h-10 rounded-full bg-white border border-[#BBF7D0] flex items-center justify-center shrink-0">
+                    <Check className="w-5 h-5 text-[#16A34A]" />
+                  </div>
+                  <div>
+                    <p className="text-xl font-black text-[#172B50] leading-none">{presentCount}</p>
+                    <p className="text-[11px] font-bold text-[#15803D] mt-1">Present</p>
+                  </div>
+                </div>
+                <div className="bg-[#FFF1F2] border border-[#FECDD3] rounded-2xl p-3.5 flex items-center gap-3 shadow-2xs">
+                  <div className="w-10 h-10 rounded-full bg-white border border-[#FECDD3] flex items-center justify-center shrink-0">
+                    <X className="w-5 h-5 text-[#E11D48]" />
+                  </div>
+                  <div>
+                    <p className="text-xl font-black text-[#172B50] leading-none">{absentCount}</p>
+                    <p className="text-[11px] font-bold text-[#E11D48] mt-1">Absent</p>
+                  </div>
+                </div>
+                <div className="bg-[#FFF4E8] border border-[#FED7AA] rounded-2xl p-3.5 flex items-center gap-3 shadow-2xs">
+                  <div className="w-10 h-10 rounded-full bg-white border border-[#FED7AA] flex items-center justify-center shrink-0">
+                    <CheckCircle2 className="w-5 h-5 text-[#16A34A]" />
+                  </div>
+                  <div>
+                    <p className="text-xl font-black text-[#172B50] leading-none">{attendancePct}%</p>
+                    <p className="text-[11px] font-bold text-[#172B50]/65 mt-1">Attendance</p>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* Classes & Demos Tabs + Search */}
+          {(() => {
+            const coachFirstName = (effectiveCoachProfile.name || '').split(' ')[0].toLowerCase();
+            const assignedDemos = (data.demos || []).filter((d) => {
+              const matchesCoach =
+                (d.coachId && d.coachId === effectiveCoachProfile.id) ||
+                (d.coach && coachFirstName && d.coach.toLowerCase().includes(coachFirstName)) ||
+                (!d.coachId && !d.coach && effectiveCoachProfile.center && d.location && d.location.toLowerCase() === effectiveCoachProfile.center.toLowerCase());
+              if (!matchesCoach) return false;
+              if (d.date && d.date !== sessionDate) return false;
+              const q = batchSearchTerm.trim().toLowerCase();
+              if (!q) return true;
+              return (
+                (d.program || '').toLowerCase().includes(q) ||
+                (d.childName || '').toLowerCase().includes(q) ||
+                (d.location || '').toLowerCase().includes(q)
+              );
+            });
+
+            const filteredClasses = assignedBatches.filter((b) => {
+              const q = batchSearchTerm.trim().toLowerCase();
+              if (!q) return true;
+              return (
+                (b.name || '').toLowerCase().includes(q) ||
+                (b.program || '').toLowerCase().includes(q) ||
+                (b.center || '').toLowerCase().includes(q)
+              );
+            });
+
+            return (
+              <div className="space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="inline-flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => { setKidsTab('classes'); setSelectedDemo(null); }}
+                      className={`px-4 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all ${
+                        kidsTab === 'classes'
+                          ? 'bg-[#F4510B] text-white shadow-xs'
+                          : 'bg-white text-[#172B50] border border-[#172B5018] hover:bg-[#FFF4E8]'
+                      }`}
+                    >
+                      <Layers className="w-3.5 h-3.5" />
+                      <span>Classes ({filteredClasses.length})</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setKidsTab('demos')}
+                      className={`px-4 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all ${
+                        kidsTab === 'demos'
+                          ? 'bg-[#F4510B] text-white shadow-xs'
+                          : 'bg-white text-[#172B50] border border-[#172B5018] hover:bg-[#FFF4E8]'
+                      }`}
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>Demos ({assignedDemos.length})</span>
+                    </button>
+                  </div>
+
+                  <div className="relative w-full sm:w-64">
+                    <Search className="w-3.5 h-3.5 text-[#172B50]/45 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={batchSearchTerm}
+                      onChange={(e) => setBatchSearchTerm(e.target.value)}
+                      placeholder="Search batch or program"
+                      className="w-full pl-8 pr-3 py-2 text-xs bg-white border border-[#172B5018] rounded-xl text-[#172B50] outline-none focus:border-[#F4510B]"
+                    />
+                  </div>
+                </div>
+
+                <div className={`grid grid-cols-1 ${selectedDemo ? 'lg:grid-cols-12' : ''} gap-4 items-start`}>
+                  <div className={`${selectedDemo ? 'lg:col-span-7' : ''} space-y-3`}>
+                    {kidsTab === 'classes' ? (
+                      <div className="space-y-2.5">
+                        <h3 className="text-xs font-black text-[#172B50]">My Classes ({filteredClasses.length})</h3>
+                        {filteredClasses.length === 0 ? (
+                          <div className="bg-white rounded-2xl border border-[#172B5014] p-6 text-center text-xs text-[#172B50]/60">
+                            No regular classes assigned for this filter.
+                          </div>
+                        ) : (
+                          filteredClasses.map((batch) => {
+                            const enrolledCount = (data.students || []).filter((s) => isChildActivelyEnrolledInBatch(s, batch)).length;
+                            return (
+                              <div
+                                key={batch.id || batch.name}
+                                className="bg-white rounded-2xl border border-[#172B5014] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs hover:border-[#F4510B40] transition-all"
+                              >
+                                <div className="flex items-center gap-3">
+                                  <div className="w-10 h-10 rounded-xl bg-[#FFF4E8] text-[#F4510B] font-black text-sm flex items-center justify-center shrink-0">
+                                    {(batch.name || 'C').charAt(0).toUpperCase()}
+                                  </div>
+                                  <div>
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                      <span className="text-sm font-black text-[#172B50]">{batch.name}</span>
+                                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#EEF2FF] text-[#4338CA]">
+                                        Regular Class
+                                      </span>
+                                    </div>
+                                    <div className="flex items-center gap-3 text-[11px] text-[#172B50]/65 mt-1 flex-wrap">
+                                      <span className="flex items-center gap-1"><MapPin className="w-3 h-3" /> {batch.center || 'Academy'}</span>
+                                      <span className="flex items-center gap-1"><Users className="w-3 h-3" /> {enrolledCount} Kids</span>
+                                      <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {batch.time || 'Scheduled'}</span>
+                                    </div>
+                                  </div>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedBatchId(batch.id || batch.name);
+                                    setScreenMode('mark');
+                                  }}
+                                  className="px-4 py-2 rounded-full border border-[#F4510B]/30 text-[#F4510B] text-xs font-bold hover:bg-[#FFF4E8] flex items-center gap-1.5 shrink-0 cursor-pointer"
+                                >
+                                  <span>Mark Attendance</span>
+                                  <ArrowRight className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            );
+                          })
+                        )}
+                      </div>
+                    ) : (
+                      <div className="space-y-2.5">
+                        <h3 className="text-xs font-black text-[#172B50]">Assigned Demos ({assignedDemos.length})</h3>
+                        {assignedDemos.length === 0 ? (
+                          <div className="bg-white rounded-2xl border border-[#172B5014] p-6 text-center text-xs text-[#172B50]/60">
+                            No demo sessions assigned for {sessionDate}.
+                          </div>
+                        ) : (
+                          assignedDemos.map((demo) => {
+                            const isSelected = selectedDemo?.id === demo.id;
+                            return (
+                              <div
+                                key={demo.id}
+                                className={`rounded-2xl border p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all ${
+                                  isSelected
+                                    ? 'bg-[#FFF4E8]/70 border-[#F4510B]'
+                                    : 'bg-white border-[#172B5014] hover:border-[#F4510B40]'
+                                }`}
+                              >
+                                <div className="flex items-center gap-3">
+                                  <div className="w-10 h-10 rounded-xl bg-[#ECFDF3] text-[#16A34A] font-black text-sm flex items-center justify-center shrink-0">
+                                    {(demo.program || 'D').charAt(0).toUpperCase()}
+                                  </div>
+                                  <div>
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                      <span className="text-sm font-black text-[#172B50]">
+                                        Demo – {demo.program || 'Sports'}
+                                      </span>
+                                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FFF4E8] text-[#F4510B]">
+                                        Demo Session
+                                      </span>
+                                      {demo.attendanceStatus && (
+                                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                          demo.attendanceStatus === 'Present'
+                                            ? 'bg-[#DCFCE7] text-[#15803D]'
+                                            : 'bg-[#FFE4E6] text-[#E11D48]'
+                                        }`}>
+                                          {demo.attendanceStatus}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="flex items-center gap-3 text-[11px] text-[#172B50]/65 mt-1 flex-wrap">
+                                      <span className="flex items-center gap-1"><MapPin className="w-3 h-3" /> {demo.location || 'Academy'}</span>
+                                      <span className="flex items-center gap-1"><Users className="w-3 h-3" /> 1 Kid ({demo.childName || 'Student'})</span>
+                                      <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {demo.time || 'Scheduled'}</span>
+                                    </div>
+                                  </div>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedDemo(demo);
+                                    setSelectedDemoAttendance(demo.attendanceStatus || 'Present');
+                                  }}
+                                  className="px-4 py-2 rounded-full border border-[#F4510B]/30 text-[#F4510B] text-xs font-bold hover:bg-[#FFF4E8] flex items-center gap-1.5 shrink-0 cursor-pointer"
+                                >
+                                  <span>Mark Demo Attendance</span>
+                                  <ArrowRight className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            );
+                          })
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Right-Side Mark Demo Attendance Panel */}
+                  {selectedDemo && (
+                    <div className="lg:col-span-5 bg-white rounded-2xl border border-[#172B5018] p-4 shadow-sm space-y-4">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h4 className="text-base font-black text-[#172B50]">
+                              Demo – {selectedDemo.program || 'Sports'}
+                            </h4>
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FFF4E8] text-[#F4510B]">
+                              Demo Session
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-3 text-[11px] text-[#172B50]/65 mt-1.5 flex-wrap">
+                            <span className="flex items-center gap-1"><Calendar className="w-3 h-3" /> {selectedDemo.date || sessionDate}</span>
+                            <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {selectedDemo.time || 'Scheduled'}</span>
+                            <span className="flex items-center gap-1"><MapPin className="w-3 h-3" /> {selectedDemo.location || 'Academy'}</span>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedDemo(null)}
+                          className="p-1 rounded-lg hover:bg-slate-100 text-[#172B50]/60 cursor-pointer"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+
+                      <div className="space-y-2">
+                        <p className="text-xs font-black text-[#172B50]">Kids (1)</p>
+                        <div className="p-3 rounded-xl border border-[#172B5015] flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div className="w-8 h-8 rounded-lg bg-[#FFF4E8] text-[#F4510B] font-black text-xs flex items-center justify-center shrink-0">
+                              {(selectedDemo.childName || 'K').charAt(0).toUpperCase()}
+                            </div>
+                            <span className="text-xs font-bold text-[#172B50] truncate">
+                              {selectedDemo.childName || 'Assigned Child'}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedDemoAttendance('Present')}
+                              className={`px-3 py-1.5 rounded-full text-xs font-bold border cursor-pointer transition-all ${
+                                selectedDemoAttendance === 'Present'
+                                  ? 'bg-[#DCFCE7] text-[#15803D] border-[#86EFAC]'
+                                  : 'bg-white text-[#172B50]/70 border-[#172B5020]'
+                              }`}
+                            >
+                              Present
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setSelectedDemoAttendance('Absent')}
+                              className={`px-3 py-1.5 rounded-full text-xs font-bold border cursor-pointer transition-all ${
+                                selectedDemoAttendance === 'Absent'
+                                  ? 'bg-[#FFE4E6] text-[#E11D48] border-[#FDA4AF]'
+                                  : 'bg-white text-[#172B50]/70 border-[#172B5020]'
+                              }`}
+                            >
+                              Absent
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#172B5010]">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedDemo(null)}
+                          className="px-4 py-2 rounded-xl text-xs font-bold text-[#172B50] border border-[#172B5020] hover:bg-slate-50 cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (selectedDemo.attendanceStatus === selectedDemoAttendance) {
+                              addToast(`Attendance for ${selectedDemo.childName} is already saved as ${selectedDemoAttendance}.`, 'info');
+                              return;
+                            }
+                            if (updateDemo) {
+                              updateDemo(selectedDemo.id, {
+                                attendanceStatus: selectedDemoAttendance,
+                                status: selectedDemoAttendance === 'Present' ? 'Demo Attended' : 'Demo Not Attended',
+                                attendanceMarkedBy: effectiveCoachProfile.id,
+                                attendanceMarkedAt: new Date().toISOString(),
+                              });
+                            }
+                            addToast(`Demo attendance for ${selectedDemo.childName} saved as ${selectedDemoAttendance}.`, 'success');
+                            setSelectedDemo(null);
+                          }}
+                          className="px-5 py-2 rounded-xl text-xs font-bold bg-[#F4510B] text-white hover:bg-[#E04505] flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <Check className="w-3.5 h-3.5" />
+                          <span>Save Attendance</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* Legacy KPI & My Classes hidden when new overview is active */}
+          {false && (() => {
             const assignedIds = new Set(assignedBatches.map((b) => b.id).filter(Boolean));
             const assignedNames = new Set(assignedBatches.map((b) => (b.name || '').toLowerCase()).filter(Boolean));
             const filteredKpiRecords = (data.attendanceRecords || []).filter((r) => {
@@ -591,6 +987,7 @@ export default function CoachStudentAttendanceModule({ coachProfile }) {
               </div>
             )}
           </div>
+          )}
         </div>
       )}
 
@@ -674,6 +1071,7 @@ export default function CoachStudentAttendanceModule({ coachProfile }) {
               </div>
             )}
           </div>
+          )}
         </div>
       )}
 
