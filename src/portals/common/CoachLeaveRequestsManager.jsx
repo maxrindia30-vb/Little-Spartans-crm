@@ -367,51 +367,145 @@ export default function CoachLeaveRequestsManager({
   return (
     <div className="space-y-5 animate-in fade-in duration-200">
       {/* 1. Header & Quick Apply Bar */}
-      <div className="bg-white rounded-3xl p-5 sm:p-6 border border-[#172B501A] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#F4510B] bg-[#FFF4E8] px-2.5 py-0.5 rounded-full border border-[#F4510B25]">
-              {mode === 'coach'
-                ? 'Coach Portal'
-                : isSuperCoach
-                ? 'Super Coach Portal'
-                : 'Admin Portal'}
-            </span>
-            <span className="text-xs font-bold text-[#172B50]/60">
-              • Sequential Leave Approval Workflow (Coach → Super Coach → Admin)
-            </span>
+      {isSuperCoach ? (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <div className="w-11 h-11 rounded-xl bg-[#F4510B] text-white flex items-center justify-center shadow-xs shrink-0">
+              <Calendar className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-xl sm:text-2xl font-black text-[#172B50] tracking-tight">
+                Coach Leave Requests
+              </h2>
+              <p className="text-xs sm:text-[13px] text-[#172B50]/65 mt-0.5">
+                Review and manage coach leave applications.
+              </p>
+            </div>
           </div>
-          <h2 className="text-xl sm:text-2xl font-black text-[#172B50] tracking-tight mt-1">
-            {mode === 'coach'
-              ? 'My Leave Applications & Approval Status'
-              : isSuperCoach
-              ? 'Coach Leave Requests'
-              : 'Admin Leave Final Approval & Governance'}
-          </h2>
-          <p className="text-xs sm:text-[13px] text-[#172B50]/70 mt-0.5">
-            {mode === 'coach'
-              ? 'Submit planned leave requests. Requests are reviewed first by your Super Coach and then given final approval by Admin.'
-              : isSuperCoach
-              ? 'Review and manage coach leave applications.'
-              : 'Govern forwarded coach leave requests. Admin holds final signoff authority to approve or reject leave across academy centers.'}
-          </p>
-        </div>
 
-        {/* Action Button: Apply for Leave (visible in coach mode, or quick apply in admin) */}
-        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={handleOpenApplyModal}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-[#F4510B] text-white shadow-xs hover:bg-[#E04505] active:scale-95 transition-all cursor-pointer"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full font-bold text-xs sm:text-sm bg-[#F4510B] text-white shadow-xs hover:bg-[#E04505] active:scale-95 transition-all cursor-pointer shrink-0"
           >
             <Plus className="w-4 h-4 text-white stroke-[2.5]" />
             <span>Apply for Leave</span>
           </button>
         </div>
-      </div>
+      ) : (
+        <div className="bg-white rounded-3xl p-5 sm:p-6 border border-[#172B501A] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#F4510B] bg-[#FFF4E8] px-2.5 py-0.5 rounded-full border border-[#F4510B25]">
+                {mode === 'coach' ? 'Coach Portal' : 'Admin Portal'}
+              </span>
+              <span className="text-xs font-bold text-[#172B50]/60">
+                • Sequential Leave Approval Workflow (Coach → Super Coach → Admin)
+              </span>
+            </div>
+            <h2 className="text-xl sm:text-2xl font-black text-[#172B50] tracking-tight mt-1">
+              {mode === 'coach'
+                ? 'My Leave Applications & Approval Status'
+                : 'Admin Leave Final Approval & Governance'}
+            </h2>
+            <p className="text-xs sm:text-[13px] text-[#172B50]/70 mt-0.5">
+              {mode === 'coach'
+                ? 'Submit planned leave requests. Requests are reviewed first by your Super Coach and then given final approval by Admin.'
+                : 'Govern forwarded coach leave requests. Admin holds final signoff authority to approve or reject leave across academy centers.'}
+            </p>
+          </div>
+
+          {/* Action Button: Apply for Leave (visible in coach mode, or quick apply in admin) */}
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handleOpenApplyModal}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-[#F4510B] text-white shadow-xs hover:bg-[#E04505] active:scale-95 transition-all cursor-pointer"
+            >
+              <Plus className="w-4 h-4 text-white stroke-[2.5]" />
+              <span>Apply for Leave</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* 2. KPI Summary Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+      {isSuperCoach ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div
+            onClick={() => { setActiveTab('ALL'); setScPage(1); }}
+            className={`rounded-2xl p-4 border shadow-2xs cursor-pointer transition-all flex items-start gap-3.5 ${
+              activeTab === 'ALL'
+                ? 'ring-2 ring-sky-400 bg-sky-50/90 border-sky-200'
+                : 'bg-sky-50/60 border-sky-100 hover:bg-sky-50'
+            }`}
+          >
+            <div className="w-10 h-10 rounded-full bg-white border border-sky-200 flex items-center justify-center shrink-0 mt-0.5">
+              <FileText className="w-5 h-5 text-sky-600" />
+            </div>
+            <div>
+              <span className="text-xs font-bold text-[#172B50]/80 block">Total Requests</span>
+              <p className="text-2xl font-black text-[#172B50] mt-0.5">{metrics.total}</p>
+              <span className="text-[11px] text-[#172B50]/55 font-medium">All coach leave applications</span>
+            </div>
+          </div>
+
+          <div
+            onClick={() => { setActiveTab('PENDING_SC'); setScPage(1); }}
+            className={`rounded-2xl p-4 border shadow-2xs cursor-pointer transition-all flex items-start gap-3.5 ${
+              activeTab === 'PENDING_SC'
+                ? 'ring-2 ring-amber-400 bg-amber-50/90 border-amber-200'
+                : 'bg-amber-50/60 border-amber-100 hover:bg-amber-50'
+            }`}
+          >
+            <div className="w-10 h-10 rounded-full bg-white border border-amber-200 flex items-center justify-center shrink-0 mt-0.5">
+              <Clock className="w-5 h-5 text-amber-600" />
+            </div>
+            <div>
+              <span className="text-xs font-bold text-[#172B50]/80 block">Pending</span>
+              <p className="text-2xl font-black text-[#172B50] mt-0.5">{metrics.pendingSuperCoach + metrics.pendingAdmin}</p>
+              <span className="text-[11px] text-[#172B50]/55 font-medium">Awaiting your action</span>
+            </div>
+          </div>
+
+          <div
+            onClick={() => { setActiveTab('APPROVED'); setScPage(1); }}
+            className={`rounded-2xl p-4 border shadow-2xs cursor-pointer transition-all flex items-start gap-3.5 ${
+              activeTab === 'APPROVED'
+                ? 'ring-2 ring-emerald-400 bg-emerald-50/90 border-emerald-200'
+                : 'bg-emerald-50/60 border-emerald-100 hover:bg-emerald-50'
+            }`}
+          >
+            <div className="w-10 h-10 rounded-full bg-white border border-emerald-200 flex items-center justify-center shrink-0 mt-0.5">
+              <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+            </div>
+            <div>
+              <span className="text-xs font-bold text-[#172B50]/80 block">Approved</span>
+              <p className="text-2xl font-black text-[#172B50] mt-0.5">{metrics.approved}</p>
+              <span className="text-[11px] text-[#172B50]/55 font-medium">Leave requests approved</span>
+            </div>
+          </div>
+
+          <div
+            onClick={() => { setActiveTab('REJECTED'); setScPage(1); }}
+            className={`rounded-2xl p-4 border shadow-2xs cursor-pointer transition-all flex items-start gap-3.5 ${
+              activeTab === 'REJECTED'
+                ? 'ring-2 ring-rose-400 bg-rose-50/90 border-rose-200'
+                : 'bg-rose-50/60 border-rose-100 hover:bg-rose-50'
+            }`}
+          >
+            <div className="w-10 h-10 rounded-full bg-white border border-rose-200 flex items-center justify-center shrink-0 mt-0.5">
+              <XCircle className="w-5 h-5 text-rose-600" />
+            </div>
+            <div>
+              <span className="text-xs font-bold text-[#172B50]/80 block">Rejected</span>
+              <p className="text-2xl font-black text-[#172B50] mt-0.5">{metrics.rejected}</p>
+              <span className="text-[11px] text-[#172B50]/55 font-medium">Leave requests rejected</span>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
         {/* Total Requests */}
         <div className="bg-white rounded-2xl p-4 border border-[#172B5015] shadow-2xs">
           <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#172B50]/65 block">
@@ -480,10 +574,57 @@ export default function CoachLeaveRequestsManager({
           <p className="text-2xl sm:text-3xl font-black text-emerald-700 mt-1">{metrics.approved}</p>
           <span className="text-[10px] text-emerald-800/80 font-medium">Attendance locked</span>
         </div>
-      </div>
+        </div>
+      )}
 
       {/* 3. Filter & Search Toolbar with Segmented Status Tabs */}
-      <div className="bg-white rounded-2xl p-4 border border-[#172B5015] shadow-2xs space-y-3">
+      {isSuperCoach ? (
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1">
+            {[
+              { key: 'ALL', label: 'All Requests', count: metrics.total },
+              { key: 'PENDING_SC', label: 'Pending', count: metrics.pendingSuperCoach + metrics.pendingAdmin },
+              { key: 'APPROVED', label: 'Approved', count: metrics.approved },
+              { key: 'REJECTED', label: 'Rejected', count: metrics.rejected },
+            ].map((tab) => {
+              const isActive = activeTab === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => { setActiveTab(tab.key); setScPage(1); }}
+                  className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                    isActive
+                      ? 'bg-[#172B50] text-white shadow-xs'
+                      : 'bg-white text-[#172B50]/75 border border-[#172B5015] hover:bg-[#FFF4E8] hover:text-[#F4510B]'
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${
+                      isActive ? 'bg-white/20 text-white' : 'bg-[#172B500D] text-[#172B50]'
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="relative w-full md:w-72">
+            <Search className="w-4 h-4 text-[#172B50]/40 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => { setSearchQuery(e.target.value); setScPage(1); }}
+              placeholder="Search by coach name..."
+              className="w-full pl-9 pr-4 py-2 text-xs bg-white rounded-full border border-[#172B5018] text-[#172B50] font-medium outline-none focus:border-[#F4510B] transition-all"
+            />
+          </div>
+        </div>
+      ) : (
+        <div className="bg-white rounded-2xl p-4 border border-[#172B5015] shadow-2xs space-y-3">
         <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
           {[
             { key: 'ALL', label: 'All Requests', count: metrics.total },
@@ -576,6 +717,7 @@ export default function CoachLeaveRequestsManager({
           </div>
         </div>
       </div>
+      )}
 
       {/* 4. Leave Requests Table */}
       {isSuperCoach ? (() => {
