@@ -3101,7 +3101,13 @@ export function CrmProvider({ children }) {
     const today = new Date().toISOString().split('T')[0];
     const nowIso = new Date().toISOString();
 
-    const activeSuperCoach = (data.superCoaches || []).find((sc) => {
+    const isSelfSuperCoachLeave = Boolean(
+      leavePayload.isSelfLeave || leavePayload.applicantRole === 'super_coach'
+    );
+
+    const activeSuperCoach = isSelfSuperCoachLeave
+      ? null
+      : (data.superCoaches || []).find((sc) => {
       const isActive = !sc.status || String(sc.status).toLowerCase() === 'active';
       if (!isActive) return false;
       const locs = Array.isArray(sc.assignedLocations)
@@ -3289,24 +3295,28 @@ export function CrmProvider({ children }) {
 
     const finalNotes = (reviewNotes || defaultNotes).trim();
 
-    // Standardize canonical status: Super Coach or Admin approval/rejection is final immediately
+    // Standardize canonical status
     let canonicalStatus = status;
-    if (status === 'Super Coach Approved' || status === 'Approved') {
+    if (status === 'Super Coach Approved' || status === 'Pending Admin Final Approval') {
+      canonicalStatus = LEAVE_STATUSES.PENDING_ADMIN;
+    } else if (status === 'Approved') {
       canonicalStatus = LEAVE_STATUSES.APPROVED;
     } else if (status === 'Super Coach Rejected' || status === 'Rejected by Super Coach' || status === 'Rejected') {
       canonicalStatus = LEAVE_STATUSES.REJECTED;
     }
 
     const actionTitle =
-      canonicalStatus === LEAVE_STATUSES.RETURNED
+      canonicalStatus === LEAVE_STATUSES.PENDING_ADMIN
+        ? 'Recommended Approval'
+        : canonicalStatus === LEAVE_STATUSES.RETURNED
         ? 'Returned for Correction'
         : canonicalStatus === LEAVE_STATUSES.APPROVED
         ? isSuperCoachAction
           ? 'Approved by Super Coach'
-          : 'Approved by Admin'
+          : 'Final Approved by Admin'
         : isSuperCoachAction
         ? 'Rejected by Super Coach'
-        : 'Rejected by Admin';
+        : 'Final Rejected by Admin';
 
     const historyEntry = {
       action: actionTitle,

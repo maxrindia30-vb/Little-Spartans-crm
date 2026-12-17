@@ -27,7 +27,8 @@ import {
   MessageSquare,
   History,
   Edit3,
-  MoreVertical
+  MoreVertical,
+  Lock
 } from 'lucide-react';
 import { useCrm } from '../../context/CrmContext';
 import Modal from '../../components/common/Modal';
@@ -164,6 +165,7 @@ export default function CoachLeaveRequestsManager({
   const [selectedApplyCoach, setSelectedApplyCoach] = useState(null);
   const [isCoachDropdownOpen, setIsCoachDropdownOpen] = useState(false);
   const [coachSearchTerm, setCoachSearchTerm] = useState('');
+  const [applyMode, setApplyMode] = useState('COACH_LEAVE'); // 'COACH_LEAVE' | 'MY_LEAVE'
 
   // Handle Opening Apply Modal
   const handleOpenApplyModal = () => {
@@ -176,13 +178,15 @@ export default function CoachLeaveRequestsManager({
     setSelectedApplyCoach(null);
     setIsCoachDropdownOpen(false);
     setCoachSearchTerm('');
+    setApplyMode('COACH_LEAVE');
     setIsApplyModalOpen(true);
   };
 
   // Submit Leave Request
   const handleSubmitLeave = (e) => {
     e.preventDefault();
-    if (isSuperCoach && !selectedApplyCoach) {
+    const isMyLeave = isSuperCoach && applyMode === 'MY_LEAVE';
+    if (isSuperCoach && !isMyLeave && !selectedApplyCoach) {
       addToast('Please select a coach.', 'error');
       return;
     }
@@ -195,7 +199,15 @@ export default function CoachLeaveRequestsManager({
       return;
     }
 
-    const targetCoach = isSuperCoach ? selectedApplyCoach : coachProfile;
+    const targetCoach = isMyLeave
+      ? {
+          id: currentUser?.id || 'SC-001',
+          name: currentUser?.name || 'Super Coach',
+          center: currentUser?.center || currentUser?.location || 'KK NAGAR',
+        }
+      : isSuperCoach
+      ? selectedApplyCoach
+      : coachProfile;
     const payload = {
       coachId: targetCoach.id,
       coachName: targetCoach.name,
@@ -206,6 +218,8 @@ export default function CoachLeaveRequestsManager({
       endDate: !isSuperCoach && formLeaveType === LEAVE_TYPES.HALF_DAY ? formStartDate : formEndDate,
       reason: formReason.trim(),
       attachmentName: formAttachmentName.trim(),
+      isSelfLeave: isMyLeave,
+      applicantRole: isMyLeave ? 'super_coach' : 'coach',
     };
 
     const res = applyCoachLeave(payload);
@@ -264,8 +278,8 @@ export default function CoachLeaveRequestsManager({
     let defaultNote;
 
     if (superCoachActionType === 'RECOMMEND') {
-      targetStatus = LEAVE_STATUSES.APPROVED;
-      defaultNote = 'Approved by Super Coach. Replacement coach coverage verified.';
+      targetStatus = LEAVE_STATUSES.PENDING_ADMIN;
+      defaultNote = 'Recommended approval by Super Coach. Forwarded to Admin for final decision.';
     } else if (superCoachActionType === 'RETURN') {
       targetStatus = LEAVE_STATUSES.RETURNED;
       if (!superCoachNotes.trim()) {
@@ -1242,7 +1256,57 @@ export default function CoachLeaveRequestsManager({
       >
         {isSuperCoach ? (
           <form onSubmit={handleSubmitLeave} className="space-y-4 text-xs">
-            {/* Searchable Coach Name Dropdown */}
+            {/* Top-Right Toggle: Coach Leave / My Leave */}
+            <div className="flex justify-end">
+              <div className="inline-flex items-center p-1 rounded-xl bg-slate-100 border border-[#172B5015]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setApplyMode('COACH_LEAVE');
+                    setIsCoachDropdownOpen(false);
+                  }}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                    applyMode === 'COACH_LEAVE'
+                      ? 'bg-[#172B50] text-white shadow-xs'
+                      : 'text-[#172B50]/75 hover:text-[#172B50]'
+                  }`}
+                >
+                  <Calendar className="w-3.5 h-3.5" />
+                  <span>Coach Leave</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setApplyMode('MY_LEAVE');
+                    setIsCoachDropdownOpen(false);
+                  }}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                    applyMode === 'MY_LEAVE'
+                      ? 'bg-[#172B50] text-white shadow-xs'
+                      : 'text-[#172B50]/75 hover:text-[#172B50]'
+                  }`}
+                >
+                  <User className="w-3.5 h-3.5" />
+                  <span>My Leave</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Coach Name: Searchable Dropdown (Coach Leave) OR Locked Input (My Leave) */}
+            {applyMode === 'MY_LEAVE' ? (
+              <div>
+                <label className="text-xs font-bold text-[#172B50] block mb-1.5">
+                  Coach Name *
+                </label>
+                <div className="w-full px-3.5 py-2.5 text-xs font-semibold bg-slate-100 border border-[#172B5020] rounded-xl text-[#172B50] flex items-center justify-between select-none">
+                  <span className="flex items-center gap-2 truncate">
+                    <User className="w-4 h-4 text-[#172B50]/60 shrink-0" />
+                    <span>{currentUser?.name || 'Super Coach'} (Super Coach)</span>
+                  </span>
+                  <Lock className="w-4 h-4 text-[#172B50]/50 shrink-0" />
+                </div>
+              </div>
+            ) : (
             <div className="relative">
               <label className="text-xs font-bold text-[#172B50] block mb-1.5">
                 Coach Name *
@@ -1318,6 +1382,7 @@ export default function CoachLeaveRequestsManager({
                 </div>
               )}
             </div>
+            )}
 
             {/* Leave Type: Personal Leave / Sick Leave */}
             <div>
