@@ -161,21 +161,31 @@ export default function CoachLeaveRequestsManager({
   const [formEndDate, setFormEndDate] = useState(todayYmd);
   const [formReason, setFormReason] = useState('');
   const [formAttachmentName, setFormAttachmentName] = useState('');
+  const [selectedApplyCoach, setSelectedApplyCoach] = useState(null);
+  const [isCoachDropdownOpen, setIsCoachDropdownOpen] = useState(false);
+  const [coachSearchTerm, setCoachSearchTerm] = useState('');
 
   // Handle Opening Apply Modal
   const handleOpenApplyModal = () => {
-    setFormLeaveType(LEAVE_TYPES.FULL_DAY);
+    setFormLeaveType(isSuperCoach ? 'Personal Leave' : LEAVE_TYPES.FULL_DAY);
     setFormHalfDaySession(HALF_DAY_SESSIONS.MORNING);
     setFormStartDate(todayYmd);
     setFormEndDate(todayYmd);
     setFormReason('');
     setFormAttachmentName('');
+    setSelectedApplyCoach(null);
+    setIsCoachDropdownOpen(false);
+    setCoachSearchTerm('');
     setIsApplyModalOpen(true);
   };
 
-  // Submit Leave Request (Coach Portal)
+  // Submit Leave Request
   const handleSubmitLeave = (e) => {
     e.preventDefault();
+    if (isSuperCoach && !selectedApplyCoach) {
+      addToast('Please select a coach.', 'error');
+      return;
+    }
     if (!formReason.trim()) {
       addToast('Please provide a reason for the leave request.', 'error');
       return;
@@ -185,14 +195,15 @@ export default function CoachLeaveRequestsManager({
       return;
     }
 
+    const targetCoach = isSuperCoach ? selectedApplyCoach : coachProfile;
     const payload = {
-      coachId: coachProfile.id,
-      coachName: coachProfile.name,
-      location: coachProfile.center || 'KK NAGAR',
+      coachId: targetCoach.id,
+      coachName: targetCoach.name,
+      location: targetCoach.center || targetCoach.location || 'KK NAGAR',
       leaveType: formLeaveType,
-      halfDaySession: formLeaveType === LEAVE_TYPES.HALF_DAY ? formHalfDaySession : null,
+      halfDaySession: !isSuperCoach && formLeaveType === LEAVE_TYPES.HALF_DAY ? formHalfDaySession : null,
       startDate: formStartDate,
-      endDate: formLeaveType === LEAVE_TYPES.HALF_DAY ? formStartDate : formEndDate,
+      endDate: !isSuperCoach && formLeaveType === LEAVE_TYPES.HALF_DAY ? formStartDate : formEndDate,
       reason: formReason.trim(),
       attachmentName: formAttachmentName.trim(),
     };
@@ -1223,8 +1234,218 @@ export default function CoachLeaveRequestsManager({
         isOpen={isApplyModalOpen}
         onClose={() => setIsApplyModalOpen(false)}
         title="Apply for Coach Leave"
-        subtitle="Submit a formal leave request for Super Coach & Admin sequential approval"
+        subtitle={
+          isSuperCoach
+            ? 'Submit a leave request for approval.'
+            : 'Submit a formal leave request for Super Coach & Admin sequential approval'
+        }
       >
+        {isSuperCoach ? (
+          <form onSubmit={handleSubmitLeave} className="space-y-4 text-xs">
+            {/* Searchable Coach Name Dropdown */}
+            <div className="relative">
+              <label className="text-xs font-bold text-[#172B50] block mb-1.5">
+                Coach Name *
+              </label>
+              <button
+                type="button"
+                onClick={() => setIsCoachDropdownOpen((prev) => !prev)}
+                className="w-full px-3.5 py-2.5 text-xs font-semibold bg-white border border-[#F4510B]/60 rounded-xl text-[#172B50] flex items-center justify-between outline-none focus:ring-2 focus:ring-[#F4510B] cursor-pointer"
+              >
+                <span className="flex items-center gap-2 truncate">
+                  <User className="w-4 h-4 text-[#172B50]/60 shrink-0" />
+                  {selectedApplyCoach ? (
+                    <span>
+                      {selectedApplyCoach.name}{' '}
+                      <span className="text-[#172B50]/50 font-mono">({selectedApplyCoach.id})</span>
+                    </span>
+                  ) : (
+                    <span className="text-[#172B50]/60">Select Coach</span>
+                  )}
+                </span>
+                <ChevronDown className="w-4 h-4 text-[#172B50]/60 shrink-0" />
+              </button>
+
+              {isCoachDropdownOpen && (
+                <div className="mt-1.5 bg-white border border-[#172B5020] rounded-xl shadow-lg overflow-hidden z-20">
+                  <div className="p-2 border-b border-[#172B5010]">
+                    <div className="relative">
+                      <Search className="w-3.5 h-3.5 text-[#172B50]/40 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        value={coachSearchTerm}
+                        onChange={(e) => setCoachSearchTerm(e.target.value)}
+                        placeholder="Search coach by name..."
+                        className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#F8F9FA] border border-[#172B5015] rounded-lg outline-none focus:border-[#F4510B]"
+                      />
+                    </div>
+                  </div>
+                  <div className="max-h-48 overflow-y-auto divide-y divide-[#172B5008]">
+                    {(data.coaches || [])
+                      .filter((c) => {
+                        const q = coachSearchTerm.trim().toLowerCase();
+                        if (!q) return true;
+                        return (
+                          (c.name || '').toLowerCase().includes(q) ||
+                          (c.id || '').toLowerCase().includes(q)
+                        );
+                      })
+                      .map((coach) => {
+                        const isSelected = selectedApplyCoach?.id === coach.id;
+                        return (
+                          <button
+                            key={coach.id}
+                            type="button"
+                            onClick={() => {
+                              setSelectedApplyCoach(coach);
+                              setIsCoachDropdownOpen(false);
+                            }}
+                            className={`w-full px-3 py-2 text-left flex items-center gap-2.5 hover:bg-[#FFF4E8] transition-colors cursor-pointer ${
+                              isSelected ? 'bg-[#FFF4E8]' : 'bg-white'
+                            }`}
+                          >
+                            <div className="w-7 h-7 rounded-full bg-[#172B50] text-white text-[10px] font-black flex items-center justify-center shrink-0">
+                              {(coach.name || 'C').charAt(0).toUpperCase()}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-xs font-bold text-[#172B50] truncate">{coach.name}</p>
+                              <p className="text-[10px] text-[#172B50]/55 font-mono">{coach.id}</p>
+                            </div>
+                          </button>
+                        );
+                      })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Leave Type: Personal Leave / Sick Leave */}
+            <div>
+              <label className="text-xs font-bold text-[#172B50] block mb-1.5">
+                Leave Type *
+              </label>
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setFormLeaveType('Personal Leave')}
+                  className={`py-2.5 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 border transition-all cursor-pointer ${
+                    formLeaveType === 'Personal Leave'
+                      ? 'bg-[#172B50] text-white border-[#172B50] shadow-xs'
+                      : 'bg-white text-[#172B50] border-[#172B5020] hover:bg-slate-50'
+                  }`}
+                >
+                  <Calendar className="w-4 h-4" />
+                  <span>Personal Leave</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setFormLeaveType('Sick Leave')}
+                  className={`py-2.5 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 border transition-all cursor-pointer ${
+                    formLeaveType === 'Sick Leave'
+                      ? 'bg-[#172B50] text-white border-[#172B50] shadow-xs'
+                      : 'bg-white text-[#172B50] border-[#172B5020] hover:bg-slate-50'
+                  }`}
+                >
+                  <Plus className="w-4 h-4 text-rose-500" />
+                  <span>Sick Leave</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Date Pickers */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs font-bold text-[#172B50] block mb-1">
+                  Start Date *
+                </label>
+                <input
+                  type="date"
+                  required
+                  value={formStartDate}
+                  onChange={(e) => {
+                    setFormStartDate(e.target.value);
+                    if (formEndDate < e.target.value) setFormEndDate(e.target.value);
+                  }}
+                  className="w-full px-3 py-2 text-xs font-semibold bg-white border border-[#172B5025] rounded-xl text-[#172B50] outline-none focus:ring-2 focus:ring-[#F4510B]"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-bold text-[#172B50] block mb-1">
+                  End Date *
+                </label>
+                <input
+                  type="date"
+                  required
+                  value={formEndDate}
+                  min={formStartDate}
+                  onChange={(e) => setFormEndDate(e.target.value)}
+                  className="w-full px-3 py-2 text-xs font-semibold bg-white border border-[#172B5025] rounded-xl text-[#172B50] outline-none focus:ring-2 focus:ring-[#F4510B]"
+                />
+              </div>
+            </div>
+
+            {/* Reason for Leave */}
+            <div>
+              <label className="text-xs font-bold text-[#172B50] block mb-1">
+                Reason for Leave *
+              </label>
+              <textarea
+                required
+                rows={3}
+                value={formReason}
+                onChange={(e) => setFormReason(e.target.value)}
+                placeholder="State the reason for taking leave (e.g. medical appointment, personal work, family emergency)..."
+                className="w-full px-3 py-2 text-xs bg-white border border-[#172B5025] rounded-xl text-[#172B50] outline-none focus:ring-2 focus:ring-[#F4510B]"
+              />
+            </div>
+
+            {/* Optional Attachment */}
+            <div>
+              <label className="text-xs font-bold text-[#172B50] block mb-1">
+                Optional Attachment (e.g. Medical Certificate, Letter)
+              </label>
+              <label className="w-full px-3.5 py-2.5 text-xs bg-white border border-[#172B5025] rounded-xl text-[#172B50]/70 flex items-center gap-2.5 cursor-pointer hover:border-[#F4510B] transition-colors">
+                <Paperclip className="w-4 h-4 text-[#172B50]/50 shrink-0" />
+                <span className="truncate">
+                  {formAttachmentName || 'Choose file or drag & drop (PDF, JPG, PNG – Max 5 MB)'}
+                </span>
+                <input
+                  type="file"
+                  accept=".pdf,.jpg,.jpeg,.png"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    if (file.size > 5 * 1024 * 1024) {
+                      addToast('Attachment must be 5 MB or smaller.', 'error');
+                      return;
+                    }
+                    setFormAttachmentName(file.name);
+                  }}
+                />
+              </label>
+            </div>
+
+            {/* Form Actions */}
+            <div className="pt-2 flex items-center justify-end gap-2 border-t border-[#172B5010]">
+              <button
+                type="button"
+                onClick={() => setIsApplyModalOpen(false)}
+                className="px-4 py-2 rounded-xl text-xs font-bold text-[#172B50] hover:bg-slate-100 transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-5 py-2 rounded-xl text-xs font-bold bg-[#F4510B] text-white hover:bg-[#E04505] active:scale-95 transition-all shadow-xs cursor-pointer"
+              >
+                Submit Leave Request
+              </button>
+            </div>
+          </form>
+        ) : (
         <form onSubmit={handleSubmitLeave} className="space-y-4 text-xs">
           {/* Read-Only Auto-Filled Credentials */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 bg-[#FFF4E8]/60 rounded-xl border border-[#F4510B25]">
@@ -1408,6 +1629,7 @@ export default function CoachLeaveRequestsManager({
             </button>
           </div>
         </form>
+        )}
       </Modal>
 
       {/* ========================================================= */}
