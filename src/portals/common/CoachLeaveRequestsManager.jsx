@@ -25,7 +25,8 @@ import {
   Send,
   MessageSquare,
   History,
-  Edit3
+  Edit3,
+  MoreVertical
 } from 'lucide-react';
 import { useCrm } from '../../context/CrmContext';
 import Modal from '../../components/common/Modal';
