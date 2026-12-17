@@ -1419,7 +1419,7 @@ export default function CoachLeaveRequestsManager({
           onClose={() => setSuperCoachActionTarget(null)}
           title={
             superCoachActionType === 'RECOMMEND'
-              ? `Recommend Approval: ${superCoachActionTarget.id}`
+              ? `Approve Leave: ${superCoachActionTarget.id}`
               : superCoachActionType === 'RETURN'
               ? `Return for Correction: ${superCoachActionTarget.id}`
               : `Reject Leave Request: ${superCoachActionTarget.id}`
@@ -1439,7 +1439,7 @@ export default function CoachLeaveRequestsManager({
                 }`}
               >
                 <Check className="w-4 h-4 text-emerald-600 mx-auto mb-1 stroke-[2.5]" />
-                <span className="block text-[11px]">Recommend Approval</span>
+                <span className="block text-[11px]">Approve Leave</span>
                 <span className="text-[9.5px] opacity-75">Forward to Admin</span>
               </button>
 
@@ -2035,7 +2035,7 @@ export default function CoachLeaveRequestsManager({
                     }}
                     className="px-4 py-1.5 rounded-lg font-bold text-xs bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs cursor-pointer"
                   >
-                    Review &amp; Recommend
+                    Review &amp; Approve
                   </button>
                 )}
 
